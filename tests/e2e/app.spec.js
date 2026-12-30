@@ -7,6 +7,7 @@ const test = base.extend({
     const errores = []
     page.on('pageerror', e => errores.push(e.message))
     page.on('console', m => m.type() === 'error' && !/Failed to load (resource|‘https:\/\/a\.espncdn)|Failed to (load ‘https:\/\/fonts|preconnect)|ERR_|Load failed|Cannot load|due to access control checks|NetworkError/.test(m.text()) && errores.push(m.text()))
+    await page.addInitScript(() => { const o = console.error; console.error = (...a) => o(...a.map(x => x?.message || x)) }) // Firefox no muestra el texto de los errores
     await page.clock.install({ time: new Date('2027-02-16T18:00:00Z') })
     await usar(page)
     expect(errores).toEqual([])
@@ -50,8 +51,9 @@ test('registro nuevo, captura con goles, deshacer y sesión que continúa', asyn
   await page.getByPlaceholder('Juan Pérez').fill('Ana'); await page.getByPlaceholder('juan123').fill(nombre)
   await page.locator('input[autocomplete=new-password]').fill(CLAVE)
   await page.locator('.auth-submit').click()
-  await page.locator('.app').waitFor()
+  await page.locator('.modal-backdrop.open').waitFor() // bienvenida
   await page.keyboard.press('Escape')
+  await expect(page.locator('.modal-backdrop')).toHaveCount(0)
   await ir(page, 'jornadas/1')
   await page.locator('.jornada-card.open .match-card').first().click()
   await capturar(page, 2, 1)
@@ -131,6 +133,17 @@ test('instalar y avisos: se invita en Inicio, y un aviso se muestra', async ({ p
   await expect.poll(() => registro).toBeTruthy()
   await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:5199', registrationId: registro, data: JSON.stringify({ titulo: 'Casa', texto: 'Ana: hola', url: '/#/grupos', id: 'com-1' }) })
   await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(n => [n.title, n.body, n.data.url]))).toEqual([['Casa', 'Ana: hola', '/#/grupos']])
+})
+
+test.describe('primera visita', () => {
+  test.use({ serviceWorkers: 'block' }) // todavía sin copia en el dispositivo
+  test('una sección que se corta al descargar se reintenta sola', async ({ page, request }) => {
+    let cortes = 0
+    await page.route(/\/assets\/InicioTab-.*\.js/, r => (cortes++ ? r.continue() : r.abort()))
+    await entrar(page, await cuenta(request))
+    await expect(page.locator('#tab-inicio')).toContainText('Próximo partido')
+    expect(cortes).toBeGreaterThan(1)
+  })
 })
 
 test('dentro de otra app invita a abrir el navegador', async ({ browser }) => {

@@ -15,7 +15,7 @@ export default function Sidebar({ activo, abierto, onCerrar, onIr, onOpenTorneos
       {abierto && <div className="sidebar-fondo" onClick={onCerrar} />}
       <aside className={`sidebar${abierto ? ' abierto' : ''}`} id="sidebar">
         <div className="side-marca">
-          {!sinLogo && <img src="https://upload.wikimedia.org/wikipedia/commons/f/f8/MX_logo.png" alt="" onError={() => setSinLogo(true)} />}
+          {!sinLogo && <img src="/logo.svg" alt="" onError={() => setSinLogo(true)} />}
           <span>Liga MX <small>by Eme</small></span>
         </div>
 

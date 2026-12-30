@@ -41,10 +41,10 @@ export default function AuthScreen() {
       <div className="auth-card">
         <div className="auth-brand">
           <div className="auth-logo-wrap">
-            <BrandLogo />
+            <img src="/logo.svg" className="auth-logo-img" alt="" />
           </div>
           <h1 className="auth-title">Liga MX <small>by Eme</small></h1>
-          <p className="auth-subtitle">Tracker de temporada</p>
+          <p className="auth-subtitle">Lleva el calendario, los resultados y la tabla de la temporada. Crea una cuenta solo para esta app.</p>
         </div>
 
         <div className="auth-tabs">
@@ -100,30 +100,9 @@ export default function AuthScreen() {
             </button>
           </form>
         )}
+
+        <p className="auth-aviso">Proyecto personal de Eme, no afiliado a la Liga MX ni a sus clubes.</p>
       </div>
     </div>
-  )
-}
-
-function BrandLogo() {
-  const [err, setErr] = useState(false)
-  if (err) {
-    return (
-      <div className="auth-logo-fallback" style={{ display: 'flex' }}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-          <circle cx="12" cy="12" r="10" />
-          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-          <path d="M2 12h20" />
-        </svg>
-      </div>
-    )
-  }
-  return (
-    <img
-      src="https://upload.wikimedia.org/wikipedia/commons/f/f8/MX_logo.png"
-      className="auth-logo-img"
-      alt="Liga MX"
-      onError={() => setErr(true)}
-    />
   )
 }

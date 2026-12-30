@@ -10,7 +10,11 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
   background: var(--side); border-right: 1px solid var(--b); color: var(--t);
 }
 .side-marca { display: flex; align-items: center; gap: 10px; padding: 20px 18px 16px; font-size: 1.05rem; font-weight: 700; }
-.side-marca img { width: 32px; height: 32px; padding: 3px; object-fit: contain; background: #fff; border-radius: var(--radius); }
+.side-marca img { width: 32px; height: 32px; }
+.auth-logo-wrap { background: none; }
+.auth-logo-wrap .auth-logo-img { width: 72px; height: 72px; }
+.auth-subtitle { font-size: .9rem; line-height: 1.45; text-align: center; color: var(--text-md); }
+.auth-aviso { margin: 18px 0 0; font-size: .8rem; line-height: 1.45; text-align: center; color: var(--text-md); }
 .side-torneo { padding: 0 14px 16px; border-bottom: 1px solid var(--b); }
 .side-torneo label { display: block; margin: 0 4px 5px; font-size: .75rem; color: var(--t2); }
 .side-torneo-pie { display: flex; justify-content: space-between; gap: 8px; margin: 7px 4px 0; font-size: .75rem; color: var(--t2); }

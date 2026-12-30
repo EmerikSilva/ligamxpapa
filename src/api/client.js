@@ -4,55 +4,40 @@ export const getToken   = () => _token
 export const setToken   = t  => { _token = t }
 export const clearToken = () => { _token = null }
 
-async function callAuth(body) {
+const SIN_CONEXION = 'Sin conexión. Verifica tu internet.'
+
+async function pedir(ruta, { metodo = 'GET', cuerpo } = {}) {
+  let r
   try {
-    const r = await fetch('/api/auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+    r = await fetch(`/api/${ruta}`, {
+      method: metodo,
+      headers: { ...(cuerpo ? { 'Content-Type': 'application/json' } : {}), ...(_token ? { Authorization: `Bearer ${_token}` } : {}) },
+      body: cuerpo && JSON.stringify(cuerpo),
     })
-    return await r.json()
-  } catch {
-    return { error: 'Sin conexión. Verifica tu internet.' }
-  }
+  } catch { return { estado: 0, error: SIN_CONEXION } }
+  const json = await r.json().catch(() => null)
+  if (json === null) return { estado: r.ok ? 502 : r.status, error: 'El servidor no respondió como se esperaba. Intenta de nuevo.' }
+  return { ...json, estado: r.status, ...(r.ok ? {} : { error: json.error || 'El servidor no pudo completar la acción.' }) }
 }
 
-export async function authLogin(username, password) {
-  const r = await callAuth({ action: 'login', username, password })
+async function conToken(cuerpo) {
+  const r = await pedir('auth', { metodo: 'POST', cuerpo })
   if (r.token) setToken(r.token)
   return r
 }
+export const authLogin = (username, password) => conToken({ action: 'login', username, password })
+export const authRegister = (username, name, password, email) => conToken({ action: 'register', username, name, password, email })
+export const authRestablecer = (enlace, password) => conToken({ action: 'restablecer', enlace, password })
+export const authRecuperar = username => pedir('auth', { metodo: 'POST', cuerpo: { action: 'recuperar', username } })
+export const authUpdate = updates => (_token ? pedir('auth', { metodo: 'POST', cuerpo: { action: 'update', token: _token, updates } }) : Promise.resolve({ error: 'Sesión inválida.' }))
 
-export async function authRegister(username, name, password) {
-  const r = await callAuth({ action: 'register', username, name, password })
-  if (r.token) setToken(r.token)
-  return r
-}
+export const pedirDatos = () => pedir('data?v=2')
+export const enviarDatos = (datos, rev) => pedir('data?v=2', { metodo: 'POST', cuerpo: { datos, rev } })
 
-export async function authUpdate(updates) {
-  const token = getToken()
-  if (!token) return { error: 'Sesión inválida.' }
-  return callAuth({ action: 'update', token, updates })
-}
+export const pedirSuscripcion = () => pedir('calendario')
+export const publicarTorneo = cuerpo => pedir('publicado', { metodo: 'POST', cuerpo })
+export const retirarTorneo = id => pedir('publicado', { metodo: 'DELETE', cuerpo: { id } })
 
-export async function loadData() {
-  const token = getToken()
-  if (!token) return null
-  try {
-    const r = await fetch('/api/data', { headers: { Authorization: `Bearer ${token}` } })
-    if (!r.ok) return null
-    return await r.json()
-  } catch { return null }
-}
-
-export async function saveData(data) {
-  const token = getToken()
-  if (!token) return
-  try {
-    await fetch('/api/data', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(data),
-    })
-  } catch {}
-}
+export const claveDeAvisos = () => pedir('avisos')
+export const guardarAviso = cuerpo => pedir('avisos', { metodo: 'POST', cuerpo })
+export const borrarAviso = sub => pedir('avisos', { metodo: 'DELETE', cuerpo: { sub } })

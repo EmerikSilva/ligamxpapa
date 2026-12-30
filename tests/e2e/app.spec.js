@@ -1,0 +1,255 @@
+import { expect, test as base } from '@playwright/test'
+import { preparar } from '../../src/utils/publicados.js'
+
+const test = base.extend({
+  // Cualquier error de la página hace fallar la prueba
+  page: async ({ page }, usar) => {
+    const errores = []
+    page.on('pageerror', e => errores.push(e.message))
+    page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errores.push(m.text()))
+    await page.clock.install({ time: new Date('2027-02-16T18:00:00Z') })
+    await usar(page)
+    expect(errores).toEqual([])
+  },
+})
+let n = 0
+const usuario = () => `u${process.pid}${Date.now() % 1e6}${n++}`
+const CLAVE = 'secreta123'
+
+async function cuenta(request, { nombre = usuario(), jugadas = 0, ajustes = {}, tema } = {}) {
+  // Cada alta usa otra IP para no llegar al límite de registros
+  const r = await (await request.post('/api/auth', { headers: { 'x-real-ip': nombre }, data: { action: 'register', username: nombre, name: 'Ana López', password: CLAVE } })).json()
+  const datos = preparar({ torneos: [] })
+  datos.torneos[0].jornadas.filter(j => j.numero <= jugadas).forEach(j => j.partidos.forEach((p, i) => Object.assign(p, {
+    jugado: true, golesLocal: (j.numero * 3 + i * 2) % 4, golesVisitante: (j.numero + i * 5) % 3,
+    incidencias: i === 0 ? [{ tipo: 'gol', equipo: p.localId, jugador: 'Jugador de Prueba', asistencia: 'Otro Jugador', minuto: '10' }, { tipo: 'roja', equipo: p.visitanteId, jugador: 'Expulsado' }] : [],
+  })))
+  const g = await request.post('/api/data?v=2', { headers: { Authorization: `Bearer ${r.token}` }, data: { rev: 0, datos: { ...datos, ajustes, tema } } })
+  expect(g.ok()).toBe(true)
+  return { nombre, token: r.token }
+}
+const leer = async (request, c) => (await (await request.get('/api/data?v=2', { headers: { Authorization: `Bearer ${c.token}` } })).json()).datos
+async function entrar(page, c) {
+  await page.goto('/')
+  await page.locator('input[autocomplete=username]').fill(c.nombre)
+  await page.locator('input[autocomplete=current-password]').fill(CLAVE)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await page.locator('.app').waitFor()
+}
+const ir = async (page, m) => { await page.evaluate(x => { location.hash = `/${x}` }, m); await page.locator(`#tab-${m.split('/')[0]}`).waitFor() }
+const guardado = page => expect(page.locator('.side-guardado')).toHaveText('', { timeout: 8000 })
+const partidoDe = (d, id) => d.torneos[0].jornadas.flatMap(j => j.partidos).find(p => p.id === id)
+async function capturar(page, l, v) {
+  await page.locator('#score-local').fill(String(l)); await page.locator('#score-visitante').fill(String(v))
+}
+
+test('registro nuevo, captura con goles, deshacer y sesión que continúa', async ({ page, request }) => {
+  const nombre = usuario()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Crear cuenta' }).first().click()
+  await page.getByPlaceholder('Juan Pérez').fill('Ana'); await page.getByPlaceholder('juan123').fill(nombre)
+  await page.locator('input[autocomplete=new-password]').fill(CLAVE)
+  await page.locator('.auth-submit').click()
+  await page.locator('.app').waitFor()
+  await page.keyboard.press('Escape')
+  await ir(page, 'jornadas/1')
+  await page.locator('.jornada-card.open .match-card').first().click()
+  await capturar(page, 2, 1)
+  await page.getByRole('button', { name: 'Un gol más de Atlante' }).click()
+  await expect(page.locator('#score-local')).toHaveValue('3')
+  await page.getByText('Goles y tarjetas').click()
+  await page.getByRole('button', { name: 'Agregar gol' }).click()
+  await page.getByLabel('Jugador', { exact: true }).fill('Ana Goleadora')
+  await expect(page.getByText('suman 1-0, distinto')).toBeVisible()
+  await page.locator('.modal').getByRole('button', { name: 'Guardar' }).click()
+  await page.getByRole('button', { name: 'No', exact: true }).click()
+  await ir(page, 'estadisticas')
+  await expect(page.getByText('Ana Goleadora')).toBeVisible()
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(page.getByText('Todavía no hay datos')).toBeVisible()
+  await ir(page, 'ajustes')
+  await page.getByRole('button', { name: 'Volver atrás' }).first().click() // deshace el deshacer
+  await guardado(page)
+  await page.reload()
+  await page.locator('.app').waitFor()
+  await ir(page, 'estadisticas')
+  await expect(page.getByText('Ana Goleadora')).toBeVisible()
+})
+
+test('dos dispositivos capturan a la vez y no se pierde nada', async ({ page, browser, request }) => {
+  const c = await cuenta(request)
+  const p2 = await (await browser.newContext()).newPage()
+  await Promise.all([entrar(page, c), entrar(p2, c)])
+  for (const [p, i] of [[page, 0], [p2, 1]]) {
+    await ir(p, 'jornadas/1')
+    await p.locator('.jornada-card.open .match-card').nth(i).click()
+    await capturar(p, 4, i)
+    await p.locator('.modal').getByRole('button', { name: 'Guardar' }).click()
+  }
+  await expect.poll(async () => (await leer(request, c)).torneos[0].jornadas[0].partidos.filter(p => p.golesLocal === 4).length, { timeout: 12000 }).toBe(2)
+})
+
+test('sin internet: abre, captura y sube al volver la señal', async ({ page, context, request }) => {
+  const c = await cuenta(request)
+  await entrar(page, c)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.waitForFunction(() => navigator.serviceWorker.controller)
+  await context.setOffline(true)
+  await page.reload()
+  await page.locator('.app').waitFor()
+  await ir(page, 'jornadas/1')
+  await page.locator('.jornada-card.open .match-card').first().click()
+  await capturar(page, 7, 0)
+  await page.locator('.modal').getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.locator('.side-guardado')).toContainText('Sin conexión')
+  await page.reload()
+  await page.locator('.app').waitFor()
+  for (const m of ['calendario', 'graficas', 'simulador', 'equipos']) await ir(page, m) // módulos que no se habían abierto
+  expect((await leer(request, c)).torneos[0].jornadas[0].partidos.some(p => p.golesLocal === 7)).toBe(false)
+  await context.setOffline(false)
+  await expect.poll(async () => (await leer(request, c)).torneos[0].jornadas[0].partidos.some(p => p.golesLocal === 7), { timeout: 12000 }).toBe(true)
+})
+
+test('salir borra los datos del dispositivo', async ({ page, request }) => {
+  await entrar(page, await cuenta(request))
+  await page.locator('.side-salir').click()
+  await page.locator('.auth-card').waitFor()
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+})
+
+test('torneo borrado por error se recupera', async ({ page, request }) => {
+  const c = await cuenta(request, { jugadas: 2 })
+  await entrar(page, c)
+  await page.locator('#btn-manage-torneos').click()
+  await page.getByTitle('Eliminar').click()
+  await page.locator('.confirm-dialog, .modal-xs, .modal-backdrop').last().getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+  await ir(page, 'ajustes')
+  await page.getByRole('button', { name: 'Recuperar' }).click()
+  await guardado(page)
+  expect(partidoDe(await leer(request, c), 1).jugado).toBe(true)
+})
+
+for (const [titulo, ancho, ajustes, tema] of [
+  ['celular', 390, { equipo: 'tigres', texto: 'grande' }, 'equipo'],
+  ['computadora', 1280, { equipo: 'america', neon: true }, 'medianoche'],
+]) {
+  test(`todas las pantallas caben y abren (${titulo})`, async ({ page, request }) => {
+    test.setTimeout(45000)
+    await page.setViewportSize({ width: ancho, height: 820 })
+    await entrar(page, await cuenta(request, { jugadas: 6, ajustes, tema }))
+    for (const m of ['inicio', 'calendario', 'jornadas/6', 'tabla', 'liguilla', 'concacaf', 'pronosticos', 'simulador', 'equipos', 'estadisticas', 'graficas', 'ajustes', 'pantalla']) {
+      await ir(page, m)
+      await page.waitForTimeout(350)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), m).toBeLessThanOrEqual(0)
+      if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/${titulo}-${m.split('/')[0]}.png`, fullPage: !['pantalla', 'jornadas/6', 'calendario'].includes(m) })
+    }
+    await page.getByRole('button', { name: 'Salir' }).last().click()
+    await ir(page, 'simulador')
+    await page.getByRole('button', { name: 'Llenar todo' }).click()
+    await expect(page.getByText('Tabla simulada')).toBeVisible()
+    if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/${titulo}-sim2.png` })
+    await page.getByRole('button', { name: 'Probabilidad' }).click()
+    await expect(page.getByText('Qué necesita')).toBeVisible()
+    if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/${titulo}-prob.png` })
+    await ir(page, 'graficas')
+    await page.getByRole('button', { name: 'Repetición' }).click()
+    await page.getByRole('button', { name: 'Reproducir' }).click()
+    await expect(page.locator('.rep-controles strong')).toHaveText('Jornada 6', { timeout: 12000 })
+    if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/${titulo}-rep.png` })
+  })
+}
+
+test('buscador, tablas alternas y ficha', async ({ page, request }) => {
+  await entrar(page, await cuenta(request, { jugadas: 3 }))
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox', { name: 'Buscar' }).fill('jornada 1')
+  await expect(page.locator('#buscador-lista li').first()).toContainText('Jornada 1')
+  await page.getByRole('combobox', { name: 'Buscar' }).fill('america')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/equipos\/america/)
+  await expect(page.locator('.equipo-titulo')).toContainText('América')
+  await page.keyboard.press('/')
+  await page.getByRole('combobox', { name: 'Buscar' }).fill('tigres atlas')
+  await page.locator('#buscador-lista li').first().click()
+  await expect(page).toHaveURL(/calendario\/2027-02-06/)
+  await expect(page.locator('.cal-detalle h3')).toContainText('6 de febrero')
+  await ir(page, 'tabla')
+  await page.getByRole('button', { name: 'De local' }).click()
+  await expect(page.locator('.standings-table tbody tr')).toHaveCount(18)
+})
+
+test('temas: equipo, creador y código', async ({ page, request }) => {
+  const c = await cuenta(request, { ajustes: { equipo: 'cruzazul' } })
+  await entrar(page, c)
+  await ir(page, 'ajustes')
+  const fondo = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())
+  await page.getByRole('radio', { name: /^Cruz Azul/ }).click()
+  const deEquipo = await fondo()
+  await page.getByText('Versión oscura').click()
+  expect(await fondo()).not.toBe(deEquipo)
+  await page.getByRole('button', { name: 'Crear mi tema' }).click()
+  await page.getByLabel('Código de un tema').fill('EME-101820-FF7A00-000000')
+  await page.getByRole('button', { name: 'Cargar', exact: true }).click()
+  await page.getByRole('button', { name: 'Usar este tema' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-tema', 'propio')
+  await page.getByRole('radio', { name: /^Cancha/ }).click()
+  expect(await fondo()).toBe('#f3f5f4') // no quedan colores del tema anterior
+})
+
+test('pronósticos: se guardan y se cierran al empezar', async ({ page, request }) => {
+  const c = await cuenta(request)
+  await entrar(page, c)
+  await ir(page, 'pronosticos')
+  await page.locator('.sim-partido input').nth(0).fill('2')
+  await page.locator('.sim-partido input').nth(1).fill('1')
+  await guardado(page)
+  expect(Object.values((await leer(request, c)).torneos[0].pronosticos)).toEqual([{ l: 2, v: 1 }])
+  await page.getByLabel('Jornada').selectOption('1')
+  await expect(page.locator('.sim-partido input')).toHaveCount(0)
+})
+
+test('el administrador publica y a los demás les llega', async ({ page, browser, request }) => {
+  const c = await cuenta(request, { nombre: 'admin', jugadas: 1 })
+  const otro = await cuenta(request)
+  await entrar(page, c)
+  await ir(page, 'admin')
+  await page.getByRole('button', { name: 'Publicar para todos' }).click()
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click()
+  await page.getByText('Publicado para todas las cuentas').waitFor()
+  const p2 = await (await browser.newContext()).newPage()
+  await entrar(p2, otro)
+  await expect(p2.locator('.side-torneo-pie')).toContainText('9 de 153')
+  await expect(p2.locator('[data-tab=admin]')).toHaveCount(0)
+  await request.delete('/api/publicado', { headers: { Authorization: `Bearer ${c.token}` }, data: { id: 't-clausura-2027' } })
+})
+
+test('enlace de contraseña vencido', async ({ page }) => {
+  await page.goto('/#/restablecer/abc.def')
+  await page.locator('input[autocomplete=new-password]').fill('nueva-clave')
+  await page.getByRole('button', { name: 'Guardar y entrar' }).click()
+  await expect(page.getByText('El enlace venció')).toBeVisible()
+})
+
+test.describe('gestos', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 800 } })
+  test('deslizar cambia de mes y ajusta el marcador', async ({ page, request }) => {
+    await entrar(page, await cuenta(request))
+    const cdp = await page.context().newCDPSession(page)
+    const deslizar = async (x1, y1, x2, y2) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x1, y: y1 }] })
+      for (let i = 1; i <= 5; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x1 + (x2 - x1) * i / 5, y: y1 + (y2 - y1) * i / 5 }] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    await ir(page, 'calendario')
+    await expect(page.locator('.cal-nav h3')).toContainText('febrero')
+    const g = await page.locator('.cal-grid').boundingBox()
+    await deslizar(g.x + 320, g.y + 80, g.x + 60, g.y + 85)
+    await expect(page.locator('.cal-nav h3')).toContainText('marzo')
+    await ir(page, 'jornadas/1')
+    await page.locator('.jornada-card.open .match-card').first().click()
+    const m = await page.locator('#score-local').boundingBox()
+    await deslizar(m.x + 20, m.y + 20, m.x + 20, m.y - 58)
+    await expect(page.locator('#score-local')).toHaveValue('3')
+  })
+})

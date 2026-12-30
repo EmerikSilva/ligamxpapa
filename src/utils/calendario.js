@@ -1,4 +1,4 @@
-import { aLocal } from './datetime'
+import { aLocal } from './datetime.js'
 
 /* Fechas como 'YYYY-MM-DD'; los cálculos van en UTC para no depender de la zona horaria. */
 const aDate = f => new Date(`${f}T12:00:00Z`)

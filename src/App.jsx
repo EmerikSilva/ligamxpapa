@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from './context/AppContext'
-import { MODULOS, moduloDeHash } from './modules'
+import { MODULOS, moduloDeHash, paramDeHash } from './modules'
+import { actualizarAvisos, programarRecordatorio } from './utils/avisos'
 
 import AuthScreen      from './components/auth/AuthScreen'
 import Sidebar         from './components/layout/Sidebar'
@@ -9,12 +10,15 @@ import ToastContainer  from './components/ui/Toast'
 import ConfirmDialog   from './components/ui/ConfirmDialog'
 import TorneosModal    from './components/modals/TorneosModal'
 import WelcomeModal    from './components/modals/WelcomeModal'
+import Buscador        from './components/Buscador'
 import Tour            from './components/tour/Tour'
 
 export default function App() {
-  const { authUser, esNuevo, ajustes, toasts, confirmState, resolveConfirm } = useApp()
+  const { authUser, esNuevo, reanudando, ajustes, currentTorneo, toasts, confirmState, resolveConfirm } = useApp()
 
   const [activo,      setActivo]      = useState(moduloDeHash)
+  const [param,       setParam]       = useState(paramDeHash)
+  const [buscando,    setBuscando]    = useState(false)
   const [visitados,   setVisitados]   = useState(() => new Set([moduloDeHash()]))
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [torneosOpen, setTorneosOpen] = useState(false)
@@ -26,6 +30,7 @@ export default function App() {
     const alCambiar = () => {
       const id = moduloDeHash()
       setActivo(id)
+      setParam(paramDeHash())
       setVisitados(prev => (prev.has(id) ? prev : new Set(prev).add(id)))
       window.scrollTo(0, 0)
     }
@@ -40,6 +45,23 @@ export default function App() {
 
   useEffect(() => { setWelcomeOpen(!!authUser && esNuevo) }, [authUser?.id, esNuevo])
 
+  // Ctrl+K o / abren el buscador, salvo que se esté escribiendo
+  useEffect(() => {
+    if (!authUser) return
+    const tecla = e => {
+      const k = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'
+      if (!k && (e.key !== '/' || e.target.closest('input, textarea, select'))) return
+      if (document.querySelector('.modal-backdrop')) return
+      e.preventDefault(); setBuscando(true)
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [authUser?.id])
+
+  useEffect(() => { if (authUser) actualizarAvisos(ajustes.equipo).catch(() => {}) }, [authUser?.id, ajustes.equipo])
+  useEffect(() => (authUser && ajustes.equipo ? programarRecordatorio(currentTorneo, ajustes.equipo) : undefined), [authUser?.id, ajustes.equipo, currentTorneo])
+
+  if (reanudando) return <><div className="modulo-estado abriendo">Abriendo tus torneos…</div><ToastContainer toasts={toasts} /></>
   if (!authUser) return <><AuthScreen /><ToastContainer toasts={toasts} /></>
 
   function ir(id) {
@@ -54,6 +76,7 @@ export default function App() {
         abierto={menuAbierto}
         onCerrar={() => setMenuAbierto(false)}
         onIr={ir}
+        onBuscar={() => { setMenuAbierto(false); setBuscando(true) }}
         onOpenTorneos={() => { setMenuAbierto(false); setTorneosOpen(true) }}
       />
 
@@ -61,15 +84,18 @@ export default function App() {
         <div className="barra-movil">
           <button className="btn btn-sm btn-secondary" aria-expanded={menuAbierto} aria-controls="sidebar" onClick={() => setMenuAbierto(true)}>Menú</button>
           <span>{MODULOS.find(m => m.id === activo).nombre}</span>
+          <button className="btn btn-sm btn-secondary" onClick={() => setBuscando(true)}>Buscar</button>
         </div>
         <main className="main">
           {MODULOS.filter(m => visitados.has(m.id)).map(({ id, nombre, Componente }) => (
             <Modulo key={id} nombre={nombre} activo={id === activo}>
-              <Componente isActive={id === activo} />
+              <Componente isActive={id === activo} param={id === activo ? param : ''} />
             </Modulo>
           ))}
         </main>
       </div>
+
+      {buscando && <Buscador onClose={() => setBuscando(false)} onIr={ir} />}
 
       <TorneosModal isOpen={torneosOpen} onClose={() => setTorneosOpen(false)} />
 

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import ResumenModal from '../modals/ResumenModal'
 import LogoImg from '../ui/LogoImg'
 import JornadaModal from '../modals/JornadaModal'
 import ResultadoModal from '../modals/ResultadoModal'
@@ -14,12 +15,22 @@ const ICO_GOAL     = <svg viewBox="0 0 20 20" fill="currentColor" style={{ width
 const ICO_PLUS     = <svg viewBox="0 0 20 20" fill="currentColor" style={{ width: 13, height: 13 }}><path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" /></svg>
 const ICO_CHEVRON  = <svg className="chevron" viewBox="0 0 20 20" fill="currentColor" style={{ pointerEvents: 'none' }}><path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
 
-export default function JornadasTab({ isActive }) {
+export default function JornadasTab({ isActive, param }) {
   const { currentTorneo, updateCurrentTorneo, addToast, confirm } = useApp()
 
   const [openIds, setOpenIds] = useState(new Set())
   const [jornadaModal, setJornadaModal] = useState(null) // null | { mode, jornadaId }
   const [resultadoModal, setResultadoModal] = useState(null) // null | { jornadaId, partidoId }
+
+  const [resumen, setResumen] = useState(null) // número de jornada
+
+  // #/jornadas/9 abre esa jornada
+  useEffect(() => {
+    const j = isActive && param && currentTorneo?.jornadas.find(x => String(x.numero) === param)
+    if (!j) return
+    setOpenIds(prev => new Set(prev).add(String(j.id)))
+    setTimeout(() => document.querySelector(`[data-jornada-id="${j.id}"]`)?.scrollIntoView({ block: 'start' }), 60)
+  }, [isActive, param, currentTorneo?.id])
 
   if (!isActive) return null
 
@@ -144,6 +155,7 @@ export default function JornadasTab({ isActive }) {
               </div>
 
               <div className="jornada-body">
+                {jugados > 0 && <button className="btn btn-sm btn-secondary jornada-resumen" onClick={() => setResumen(jornada.numero)}>Resumen para compartir</button>}
                 <div className="matches-grid">
                   {sorted.length === 0 && (
                     <p style={{ textAlign: 'center', color: 'var(--text-sm)', fontSize: '.8rem', padding: 16 }}>
@@ -220,6 +232,8 @@ export default function JornadasTab({ isActive }) {
           </button>
         </div>
       )}
+
+      {resumen && <ResumenModal numero={resumen} onClose={() => setResumen(null)} />}
 
       <JornadaModal
         isOpen={!!jornadaModal}

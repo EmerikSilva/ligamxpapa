@@ -1,240 +1,134 @@
-import { put, list } from '@vercel/blob';
-import {
-  createHmac, createCipheriv, createDecipheriv,
-  randomBytes, scryptSync, pbkdf2 as _pbkdf2,
-} from 'crypto';
-import { promisify } from 'util';
+import { randomUUID } from 'crypto'
+import { claveCorrecta, crearToken, firmar, firmaValida, hashClave, valorDe, verificarToken } from '../server/cripto.js'
+import { leer, modificar } from '../server/almacen.js'
+import { Aviso, esAdmin, ruta, sitio, USUARIOS } from '../server/comun.js'
+import { anotar, ipDe, olvidar, revisar } from '../server/intentos.js'
+import { enviarCorreo, hayCorreo } from '../server/correo.js'
 
-const pbkdf2 = promisify(_pbkdf2);
+const MINIMO = 8
+const texto = (v, max) => String(v ?? '').trim().slice(0, max)
+const mismo = (a, b) => a.toLowerCase() === b.toLowerCase()
+const publico = u => ({ id: u.id, username: u.username, name: u.name, avatar: u.avatar || null, email: u.email || '', esAdmin: esAdmin(u) })
+const cuentas = async () => (await leer(USUARIOS))?.datos || []
 
-/* ── Encryption key (AES-256-GCM) ─────────────────────── */
-const ENC_KEY = scryptSync(
-  process.env.TOKEN_SECRET || 'liga-mx-tok-fallback',
-  'liga-mx-encrypt-salt-v1',
-  32
-);
-
-function encrypt(text) {
-  const iv     = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', ENC_KEY, iv);
-  const enc    = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
-  const tag    = cipher.getAuthTag();
-  return Buffer.concat([iv, tag, enc]).toString('base64');
+function validarClave(p) {
+  if (typeof p !== 'string' || p.length < MINIMO) throw new Aviso(`La contraseña debe tener mínimo ${MINIMO} caracteres.`)
+  if (p.length > 200) throw new Aviso('La contraseña es demasiado larga.')
+}
+function validarCorreo(v) {
+  const c = texto(v, 200)
+  if (c && !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(c)) throw new Aviso('Ese correo no parece válido.')
+  return c
 }
 
-function decrypt(b64) {
-  const buf     = Buffer.from(b64, 'base64');
-  const iv      = buf.subarray(0, 12);
-  const tag     = buf.subarray(12, 28);
-  const enc     = buf.subarray(28);
-  const decipher = createDecipheriv('aes-256-gcm', ENC_KEY, iv);
-  decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
-}
+const acciones = {
+  async register({ username, name, password, email }, req) {
+    const ip = `alta|${ipDe(req)}`
+    await revisar(ip, 10)
+    const u = texto(username, 40), n = texto(name, 80)
+    if (!n || !u || !password) throw new Aviso('Escribe tu nombre, un usuario y una contraseña.')
+    validarClave(password)
+    const nuevo = { id: `u${randomUUID()}`, username: u, name: n, email: validarCorreo(email), passwordHash: await hashClave(password), avatar: null }
+    // Si la lista no se puede leer, modificar() lanza error y no se escribe nada
+    await modificar(USUARIOS, [], lista => {
+      if (!Array.isArray(lista)) throw new Error('La lista de usuarios no tiene el formato esperado.')
+      if (lista.some(x => mismo(x.username, u))) throw new Aviso('El nombre de usuario ya está en uso.')
+      return [...lista, nuevo]
+    })
+    await anotar(ip, 10)
+    return { user: publico(nuevo), token: crearToken(nuevo.id) }
+  },
 
-/* ── Token helpers ─────────────────────────────────────── */
-const SECRET = process.env.TOKEN_SECRET || 'liga-mx-tok-fallback';
-
-function makeToken(userId) {
-  const ts  = Date.now();
-  const pay = `${userId}:${ts}`;
-  const sig = createHmac('sha256', SECRET).update(pay).digest('hex');
-  return Buffer.from(`${pay}:${sig}`).toString('base64');
-}
-
-export function verifyToken(token) {
-  if (!token) return null;
-  try {
-    const raw  = Buffer.from(token, 'base64').toString('utf8');
-    const last = raw.lastIndexOf(':');
-    const sig  = raw.slice(last + 1);
-    const pay  = raw.slice(0, last);
-    if (createHmac('sha256', SECRET).update(pay).digest('hex') !== sig) return null;
-    const col    = pay.indexOf(':');
-    const userId = pay.slice(0, col);
-    const ts     = Number(pay.slice(col + 1));
-    if (isNaN(ts) || Date.now() - ts > 30 * 24 * 60 * 60 * 1000) return null;
-    return userId;
-  } catch { return null; }
-}
-
-/* ── Password hashing (PBKDF2) ─────────────────────────── */
-function legacyHash(s) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
-  return (h >>> 0).toString(36) + s.length.toString(36);
-}
-
-async function hashPassword(password) {
-  const salt = randomBytes(16).toString('hex');
-  const key  = await pbkdf2(password, salt, 100_000, 64, 'sha512');
-  return `pbkdf2:${salt}:${key.toString('hex')}`;
-}
-
-async function verifyPassword(password, stored) {
-  if (!stored || !stored.includes(':')) {
-    return legacyHash(password) === stored;
-  }
-  const [, salt, hash] = stored.split(':');
-  const key = await pbkdf2(password, salt, 100_000, 64, 'sha512');
-  return key.toString('hex') === hash;
-}
-
-/* ── Blob helpers (encrypted) ──────────────────────────── */
-const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
-const USERS_KEY  = 'liga-mx/users.json';
-
-async function readUsers() {
-  try {
-    const { blobs } = await list({ prefix: USERS_KEY, token: BLOB_TOKEN });
-    if (!blobs.length) return [];
-    const r = await fetch(blobs[0].downloadUrl);
-    if (!r.ok) return [];
-    const raw = await r.text();
-    try {
-      return JSON.parse(decrypt(raw));
-    } catch {
-      // Migration: old unencrypted format
-      try { return JSON.parse(raw); } catch { return []; }
+  async login({ username, password }, req) {
+    const u = texto(username, 40), ip = ipDe(req)
+    const porCuenta = `login|${ip}|${u.toLowerCase()}`, porIp = `login|${ip}`
+    await Promise.all([revisar(porCuenta, 5), revisar(porIp, 30)])
+    const user = (await cuentas()).find(x => mismo(x.username, u))
+    if (!user || !await claveCorrecta(String(password ?? ''), user.passwordHash)) {
+      await Promise.all([anotar(porCuenta, 5), anotar(porIp, 30)])
+      throw new Aviso('Usuario o contraseña incorrectos.')
     }
-  } catch { return []; }
-}
-
-async function writeUsers(users) {
-  const payload = encrypt(JSON.stringify(users));
-  await put(USERS_KEY, payload, {
-    access: 'public', addRandomSuffix: false, token: BLOB_TOKEN,
-    contentType: 'text/plain; charset=utf-8',
-  });
-}
-
-/* ── Handler ───────────────────────────────────────────── */
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST')   return res.status(405).end();
-
-  try {
-    return await _handle(req, res);
-  } catch (err) {
-    console.error('[auth] unhandled error:', err);
-    return res.status(500).json({ error: `Error interno: ${err.message}` });
-  }
-}
-
-async function _handle(req, res) {
-  const { action, username, password, name, token, updates, bootstrap } = req.body || {};
-  let users = await readUsers();
-
-  /* ── register ── */
-  if (action === 'register') {
-    if (!name || !username || !password)
-      return res.json({ error: 'Todos los campos son requeridos.' });
-    if ((password || '').length < 4)
-      return res.json({ error: 'La contraseña debe tener mínimo 4 caracteres.' });
-    if (users.find(u => u.username.toLowerCase() === username.trim().toLowerCase()))
-      return res.json({ error: 'El nombre de usuario ya está en uso.' });
-    const user = {
-      id: `u${Date.now()}`,
-      username: username.trim(),
-      name: name.trim(),
-      passwordHash: await hashPassword(password),
-      avatar: null,
-    };
-    users.push(user);
-    await writeUsers(users);
-    return res.json({
-      user:  { id: user.id, username: user.username, name: user.name, avatar: null },
-      token: makeToken(user.id),
-    });
-  }
-
-  /* ── login ── */
-  if (action === 'login') {
-    let user = users.find(u => u.username.toLowerCase() === (username || '').trim().toLowerCase());
-
-    // Bootstrap: migrate offline user to server
-    if (!user && bootstrap?.user) {
-      const bu = bootstrap.user;
-      if (bu.username.toLowerCase() === username.trim().toLowerCase()
-          && bu.passwordHash === legacyHash(password)) {
-        const newHash = await hashPassword(password);
-        user = {
-          id: bu.id, username: bu.username, name: bu.name,
-          passwordHash: newHash, avatar: bu.avatar || null,
-        };
-        users.push(user);
-        await writeUsers(users);
-        if (bootstrap.data) {
-          const payload = encrypt(JSON.stringify(bootstrap.data));
-          await put(`liga-mx/data/${user.id}.json`, payload, {
-            access: 'public', addRandomSuffix: false, token: BLOB_TOKEN,
-            contentType: 'text/plain; charset=utf-8',
-          });
-        }
-      }
-    }
-
-    if (!user) return res.json({ error: 'Usuario no encontrado.' });
-
-    const valid = await verifyPassword(password, user.passwordHash);
-    if (!valid) return res.json({ error: 'Contraseña incorrecta.' });
-
-    // Upgrade legacy hash on successful login
+    await olvidar(porCuenta)
     if (!user.passwordHash.includes(':')) {
-      const idx = users.findIndex(u => u.id === user.id);
-      if (idx >= 0) {
-        users[idx].passwordHash = await hashPassword(password);
-        await writeUsers(users);
-      }
+      const passwordHash = await hashClave(password)
+      await modificar(USUARIOS, [], l => l.map(x => (x.id === user.id ? { ...x, passwordHash } : x)))
     }
+    return { user: publico(user), token: crearToken(user.id) }
+  },
 
-    return res.json({
-      user:  { id: user.id, username: user.username, name: user.name, avatar: user.avatar },
-      token: makeToken(user.id),
-    });
-  }
+  async verify({ token }) {
+    const uid = verificarToken(token)
+    const user = uid && (await cuentas()).find(u => u.id === uid)
+    if (!user) throw new Aviso('Tu sesión terminó. Vuelve a entrar.', 401)
+    return { user: publico(user) }
+  },
 
-  /* ── verify ── */
-  if (action === 'verify') {
-    const uid = verifyToken(token);
-    if (!uid) return res.json({ error: 'Sesión inválida.' });
-    const user = users.find(u => u.id === uid);
-    if (!user) return res.json({ error: 'Usuario no encontrado.' });
-    return res.json({
-      user: { id: user.id, username: user.username, name: user.name, avatar: user.avatar },
-    });
-  }
-
-  /* ── update ── */
-  if (action === 'update') {
-    const uid = verifyToken(token);
-    if (!uid) return res.json({ error: 'Sesión inválida.' });
-    const idx = users.findIndex(u => u.id === uid);
-    if (idx < 0) return res.json({ error: 'Usuario no encontrado.' });
-
+  async update({ token, updates = {} }) {
+    const uid = verificarToken(token)
+    if (!uid) throw new Aviso('Tu sesión terminó. Vuelve a entrar.', 401)
+    const cambios = {}
     if (updates.username !== undefined) {
-      const u = (updates.username || '').trim();
-      if (!u) return res.json({ error: 'El nombre de usuario no puede estar vacío.' });
-      if (users.find((u2, i) => i !== idx && u2.username.toLowerCase() === u.toLowerCase()))
-        return res.json({ error: 'El nombre de usuario ya está en uso.' });
-      users[idx].username = u;
+      cambios.username = texto(updates.username, 40)
+      if (!cambios.username) throw new Aviso('El nombre de usuario no puede estar vacío.')
     }
-    if (updates.name) users[idx].name = updates.name.trim();
-    if (updates.password) {
-      if (updates.password.length < 4)
-        return res.json({ error: 'La contraseña debe tener mínimo 4 caracteres.' });
-      users[idx].passwordHash = await hashPassword(updates.password);
+    if (updates.name) cambios.name = texto(updates.name, 80)
+    if (updates.email !== undefined) cambios.email = validarCorreo(updates.email)
+    if (updates.password) { validarClave(updates.password); cambios.passwordHash = await hashClave(updates.password) }
+    if ('avatar' in updates) {
+      if (updates.avatar && !/^data:image\/(png|jpe?g|webp|gif);base64,/.test(updates.avatar)) throw new Aviso('Esa foto no tiene un formato válido.')
+      if (updates.avatar?.length > 700_000) throw new Aviso('La foto es demasiado grande. Usa una de menos de 500 KB.')
+      cambios.avatar = updates.avatar || null
     }
-    if ('avatar' in updates) users[idx].avatar = updates.avatar;
+    let user
+    await modificar(USUARIOS, [], lista => {
+      if (!lista.some(u => u.id === uid)) throw new Aviso('Usuario no encontrado.')
+      if (cambios.username && lista.some(u => u.id !== uid && mismo(u.username, cambios.username))) throw new Aviso('El nombre de usuario ya está en uso.')
+      return lista.map(u => (u.id === uid ? (user = { ...u, ...cambios }) : u))
+    })
+    return { user: publico(user) }
+  },
 
-    await writeUsers(users);
-    return res.json({
-      user: { id: users[idx].id, username: users[idx].username, name: users[idx].name, avatar: users[idx].avatar },
-    });
-  }
+  /** Envía el enlace. La respuesta es igual exista o no la cuenta, para no revelar quién está registrado. */
+  async recuperar({ username }, req) {
+    if (!hayCorreo()) throw new Aviso('La recuperación por correo todavía no está activada en este sitio.')
+    const quien = texto(username, 200)
+    const limite = `recuperar|${ipDe(req)}`
+    await revisar(limite, 5)
+    await anotar(limite, 5)
+    const user = quien && (await cuentas()).find(u => u.email && (mismo(u.username, quien) || mismo(u.email, quien)))
+    if (user) {
+      await revisar(`recuperar-cuenta|${user.id}`, 3).then(async () => {
+        await anotar(`recuperar-cuenta|${user.id}`, 3)
+        // Al firmarse con la contraseña actual, el enlace deja de servir en cuanto se cambia
+        const enlace = firmar('clave', `${user.id}:${Date.now()}`, user.passwordHash)
+        await enviarCorreo(user.email, 'Cambia tu contraseña', `Hola, ${user.name}:\n\nAbre este enlace para elegir una contraseña nueva. Vence en una hora y solo sirve una vez.\n\n${sitio()}/#/restablecer/${enlace}\n\nTu usuario es ${user.username}. Si no lo pediste, ignora este correo.`)
+      }).catch(e => console.error('[recuperar]', e.message))
+    }
+    return { ok: true }
+  },
 
-  return res.status(400).json({ error: 'Acción no reconocida.' });
+  async restablecer({ enlace, password }, req) {
+    const limite = `restablecer|${ipDe(req)}`
+    await revisar(limite, 10)
+    const [uid, ts] = valorDe(enlace).split(':')
+    const user = (await cuentas()).find(u => u.id === uid)
+    if (!user || !firmaValida('clave', enlace, user.passwordHash) || Date.now() - Number(ts) > 3600e3) {
+      await anotar(limite, 10)
+      throw new Aviso('El enlace venció o ya se usó. Pide uno nuevo.')
+    }
+    validarClave(password)
+    const passwordHash = await hashClave(password)
+    await modificar(USUARIOS, [], l => l.map(u => {
+      if (u.id !== uid) return u
+      if (u.passwordHash !== user.passwordHash) throw new Aviso('El enlace venció o ya se usó. Pide uno nuevo.')
+      return { ...u, passwordHash }
+    }))
+    return { user: publico(user), token: crearToken(uid) }
+  },
 }
+
+export default ruta({ POST: 1 }, async (req, res) => {
+  const { action, ...datos } = req.body || {}
+  if (!Object.hasOwn(acciones, action)) return res.status(400).json({ error: 'Acción no reconocida.' })
+  return res.json(await acciones[action](datos, req))
+})

@@ -1,4 +1,5 @@
 import LogoImg from '../ui/LogoImg'
+import Dificultad from '../ui/Dificultad'
 import { getTeamById } from '../../data/teams'
 import { fmt } from '../../utils/calendario'
 import { fmtHora } from '../../utils/datetime'
@@ -7,7 +8,7 @@ import { useApp } from '../../context/AppContext'
 const largo = x => getTeamById(x)?.name || x
 
 /** Fila de un partido de liga o de Concacaf, con fecha y hora ya en la zona del navegador. */
-export default function Partido({ p, hoyStr, onAbrir, conFecha }) {
+export default function Partido({ p, hoyStr, onAbrir, conFecha, tabla, equipo }) {
   const { ajustes } = useApp()
   const local = p.localId || p.local
   const visitante = p.visitanteId || p.visitante
@@ -27,7 +28,10 @@ export default function Partido({ p, hoyStr, onAbrir, conFecha }) {
       <span className="cal-eq der">{largo(visitante)} <LogoImg team={getTeamById(visitante)} /></span>
       <span className="cal-datos">
         <span>{datos.join(' · ')}</span>
-        <span className={p.jugado ? 'ok' : pasado ? 'pendiente' : ''}>{estado}</span>
+        <span className="cal-estado">
+          {!p.jugado && !pasado && <Dificultad tabla={tabla} p={p} equipo={equipo || ajustes.equipo} />}
+          <span className={p.jugado ? 'ok' : pasado ? 'pendiente' : ''}>{estado}</span>
+        </span>
       </span>
     </button>
   )

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import Modal from '../ui/Modal'
+import Marcador from '../ui/Marcador'
+import IncidenciasEditor from './IncidenciasEditor'
 import { getTeamById } from '../../data/teams'
 import { aCentro, aLocal, sortKey } from '../../utils/datetime'
 import { useApp } from '../../context/AppContext'
@@ -27,6 +29,7 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
   const [scoreV, setScoreV] = useState('')
   const [jugado, setJugado] = useState(false)
   const [estadio, setEstadio] = useState('')
+  const [incidencias, setIncidencias] = useState([])
   const [fecha, setFecha] = useState('')
   const [hora, setHora] = useState('')
 
@@ -41,10 +44,11 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
     setScoreV(partido.golesVisitante != null ? String(partido.golesVisitante) : '')
     setJugado(partido.jugado || false)
     setEstadio(partido.estadio || local?.stadium || '')
+    setIncidencias(partido.incidencias || [])
     const l = aLocal(partido.fecha, partido.hora)
     setFecha(l.fecha)
     setHora(l.hora)
-  }, [partido, isOpen])
+  }, [partidoId, isOpen])
 
   useEffect(() => {
     if (scoreL !== '' && scoreV !== '') setJugado(true)
@@ -68,6 +72,7 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
       jugado,
       golesLocal:      jugado && scoreL !== '' ? Number(scoreL) : null,
       golesVisitante:  jugado && scoreV !== '' ? Number(scoreV) : null,
+      incidencias: jugado ? incidencias.filter(i => i.jugador.trim()) : [],
       estadio: estadio || '',
       fecha:   centro.fecha,
       hora:    centro.hora,
@@ -89,7 +94,7 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
   }
 
   function handleClear() {
-    onSaved(jornadaId, partidoId, { jugado: false, golesLocal: null, golesVisitante: null })
+    onSaved(jornadaId, partidoId, { jugado: false, golesLocal: null, golesVisitante: null, incidencias: [] })
     onClose()
     addToast('Resultado eliminado.', 'info')
   }
@@ -107,11 +112,9 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
           <div className="score-editor-inner">
             <TeamBlock team={local} />
             <div className="score-input-wrap">
-              <input type="number" className="score-input" id="score-local" min="0" max="99" placeholder="0"
-                value={scoreL} onChange={e => setScoreL(e.target.value)} />
+              <Marcador id="score-local" nombre={local.name} valor={scoreL} onChange={setScoreL} />
               <span className="score-sep-lg">:</span>
-              <input type="number" className="score-input" id="score-visitante" min="0" max="99" placeholder="0"
-                value={scoreV} onChange={e => setScoreV(e.target.value)} />
+              <Marcador id="score-visitante" nombre={visit.name} valor={scoreV} onChange={setScoreV} />
             </div>
             <TeamBlock team={visit} />
           </div>
@@ -151,6 +154,7 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
             <span>Partido jugado</span>
           </label>
         </div>
+        {jugado && <IncidenciasEditor torneo={currentTorneo} local={local} visitante={visit} valor={incidencias} onChange={setIncidencias} marcador={[Number(scoreL), Number(scoreV)]} />}
       </div>
 
       <div className="modal-footer modal-footer-split">

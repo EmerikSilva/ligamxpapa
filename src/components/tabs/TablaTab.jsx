@@ -1,26 +1,30 @@
+import { useState } from 'react'
+import Segmento from '../ui/Segmento'
 import LogoImg from '../ui/LogoImg'
-import { calculateStandings } from '../../utils/standings'
+import { TABLAS, tablaAlterna } from '../../utils/standings'
 import { useApp } from '../../context/AppContext'
 
 const FORM_LABEL = { W: 'Victoria', D: 'Empate', L: 'Derrota' }
 
 export default function TablaTab({ isActive }) {
   const { currentTorneo, ajustes } = useApp()
+  const [cual, setCual] = useState('general')
   if (!isActive || !currentTorneo) return null
 
-  const rows = calculateStandings(currentTorneo.jornadas || [])
+  const rows = tablaAlterna(currentTorneo.jornadas || [], cual)
 
   return (
     <div className="tab-panel active" id="tab-tabla">
       <div className="section-header">
         <h2 className="section-title">Tabla de Posiciones</h2>
-        <div className="legend">
+        {cual === 'general' && <div className="legend">
           <div className="legend-item">
             <span className="legend-dot" style={{ background: 'var(--accent)' }} />
             <span>Liguilla (1–8)</span>
           </div>
-        </div>
+        </div>}
       </div>
+      <div className="tabla-tipos"><Segmento opciones={TABLAS} valor={cual} onChange={setCual} etiqueta="Tipo de tabla" /></div>
       <div className="card">
         <div className="table-scroll">
           <table className="standings-table">
@@ -42,7 +46,7 @@ export default function TablaTab({ isActive }) {
             <tbody id="standings-tbody">
               {rows.map((s, i) => {
                 const pos = i + 1
-                const zone = pos <= 8 ? 'zone-liguilla' : ''
+                const zone = pos <= 8 && cual === 'general' ? 'zone-liguilla' : ''
                 const dgCls = s.dg > 0 ? 'dg-pos' : s.dg < 0 ? 'dg-neg' : 'dg-zero'
                 return (
                   <tr key={s.team.id} className={`${zone}${s.team.id === ajustes.equipo ? ' mio' : ''}`}>
@@ -50,7 +54,7 @@ export default function TablaTab({ isActive }) {
                     <td className="col-team">
                       <div className="team-cell">
                         <LogoImg team={s.team} size="table" />
-                        <span className="team-name">{s.team.name}</span>
+                        <a className="team-name" href={`#/equipos/${s.team.id}`}>{s.team.name}</a>
                       </div>
                     </td>
                     <td>{s.pj}</td>

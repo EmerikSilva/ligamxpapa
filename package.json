@@ -6,17 +6,31 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test",
+    "claves": "node scripts/claves.mjs"
   },
   "dependencies": {
-    "@vercel/blob": "^0.27.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "^2.9.0",
     "chart.js": "^4.4.0",
+    "nodemailer": "^11.4.1",
     "react": "^18.3.1",
     "react-chartjs-2": "^5.2.0",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "^1.66.1",
     "@vitejs/plugin-react": "^4.3.1",
     "vite": "^5.4.11"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

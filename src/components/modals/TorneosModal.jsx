@@ -21,7 +21,7 @@ export default function TorneosModal({ isOpen, onClose }) {
   }
 
   async function handleDelete(t) {
-    if (!await confirm(`¿Eliminar "${t.nombre}"? Se perderán todos sus datos.`, 'Eliminar torneo')) return
+    if (!await confirm(`¿Eliminar "${t.nombre}"? Podrás recuperarlo desde el historial, en Perfil y ajustes.`, 'Eliminar torneo')) return
     deleteTorneo(t.id)
     addToast('Torneo eliminado.', 'info')
   }

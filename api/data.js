@@ -1,91 +1,34 @@
-import { put, list } from '@vercel/blob';
-import {
-  createCipheriv, createDecipheriv,
-  randomBytes, scryptSync,
-} from 'crypto';
-import { verifyToken } from './auth.js';
+import { Conflicto, escribir, leer } from '../server/almacen.js'
+import { Aviso, claveDatos, PUBLICADOS, ruta, sesion } from '../server/comun.js'
 
-/* ── Encryption (same key derivation as auth.js) ───────── */
-const ENC_KEY = scryptSync(
-  process.env.TOKEN_SECRET || 'liga-mx-tok-fallback',
-  'liga-mx-encrypt-salt-v1',
-  32
-);
+const VACIO = { torneoActualId: null, torneos: [] }
 
-function encrypt(text) {
-  const iv     = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', ENC_KEY, iv);
-  const enc    = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
-  const tag    = cipher.getAuthTag();
-  return Buffer.concat([iv, tag, enc]).toString('base64');
-}
+/*
+ * v=2 (versión actual de la app): cada guardado dice de qué revisión parte. Si otro
+ * dispositivo guardó antes, responde 409 con los datos actuales para que se combinen.
+ * Sin v=2 (una pestaña abierta con la versión anterior): se guarda como siempre.
+ */
+export default ruta({ GET: 1, POST: 1 }, async (req, res) => {
+  const uid = sesion(req)
+  const v2 = req.query?.v === '2'
+  const actual = await leer(claveDatos(uid))
+  const { _rev = 0, ...datos } = actual?.datos || VACIO
 
-function decrypt(b64) {
-  const buf      = Buffer.from(b64, 'base64');
-  const iv       = buf.subarray(0, 12);
-  const tag      = buf.subarray(12, 28);
-  const enc      = buf.subarray(28);
-  const decipher = createDecipheriv('aes-256-gcm', ENC_KEY, iv);
-  decipher.setAuthTag(tag);
-  return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
-}
-
-/* ── Blob helpers ──────────────────────────────────────── */
-const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
-
-function dataKey(userId) { return `liga-mx/data/${userId}.json`; }
-
-async function readUserData(userId) {
-  // null = usuario sin datos. Un fallo de lectura lanza error, para que el
-  // cliente no lo confunda con una cuenta vacía y la sobrescriba.
-  const { blobs } = await list({ prefix: dataKey(userId), token: BLOB_TOKEN });
-  if (!blobs.length) return null;
-  const r = await fetch(blobs[0].downloadUrl);
-  if (!r.ok) throw new Error(`No se pudieron leer los datos (${r.status}).`);
-  const raw = await r.text();
-  try {
-    return JSON.parse(decrypt(raw));
-  } catch {
-    // Migration: old unencrypted format
-    return JSON.parse(raw);
+  if (req.method === 'GET') {
+    if (!v2) return res.json(datos)
+    const publicados = await leer(PUBLICADOS).catch(() => null)
+    return res.json({ datos, rev: _rev, publicados: publicados?.datos.lista || [] })
   }
-}
 
-async function writeUserData(userId, data) {
-  const payload = encrypt(JSON.stringify(data));
-  await put(dataKey(userId), payload, {
-    access: 'public', addRandomSuffix: false, token: BLOB_TOKEN,
-    contentType: 'text/plain; charset=utf-8',
-  });
-}
-
-/* ── Handler ───────────────────────────────────────────── */
-export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  if (req.method === 'OPTIONS') return res.status(200).end();
-
-  const rawToken = (req.headers.authorization || '').replace('Bearer ', '');
-  const userId   = verifyToken(rawToken);
-  if (!userId) return res.status(401).json({ error: 'No autorizado.' });
-
+  const cuerpo = v2 ? req.body?.datos : req.body
+  if (!cuerpo || typeof cuerpo !== 'object' || !Array.isArray(cuerpo.torneos)) throw new Aviso('Datos inválidos.', 400)
+  if (v2 && req.body.rev !== _rev) return res.status(409).json({ datos, rev: _rev })
   try {
-    if (req.method === 'GET') {
-      const data = await readUserData(userId);
-      return res.json(data || { torneoActualId: null, torneos: [] });
-    }
-
-    if (req.method === 'POST') {
-      if (!req.body || typeof req.body !== 'object')
-        return res.status(400).json({ error: 'Datos inválidos.' });
-      await writeUserData(userId, req.body);
-      return res.json({ ok: true });
-    }
-
-    return res.status(405).end();
-  } catch (err) {
-    console.error('[data] error:', err);
-    return res.status(500).json({ error: `Error interno: ${err.message}` });
+    await escribir(claveDatos(uid), { ...cuerpo, _rev: _rev + 1 }, actual?.version ?? null)
+  } catch (e) {
+    if (!(e instanceof Conflicto)) throw e
+    const { _rev: rev = 0, ...nuevos } = (await leer(claveDatos(uid)))?.datos || VACIO
+    return res.status(409).json({ datos: nuevos, rev })
   }
-}
+  return res.json({ ok: true, rev: _rev + 1 })
+})

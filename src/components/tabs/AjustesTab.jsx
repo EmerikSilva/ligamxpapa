@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import PerfilForm from '../ajustes/PerfilForm'
 import SelectorTema from '../ajustes/SelectorTema'
+import { Avisos, Historial, Instalar, Suscripcion } from '../ajustes/Conexiones'
 import { MODULOS } from '../../modules'
-import { esOscuro } from '../../data/temas'
 import { LIGA_MX_TEAMS_ALPHA } from '../../data/teams'
 import { zonaHoraria } from '../../utils/datetime'
 import { descargarICS, descargarRespaldo } from '../../utils/exportar'
@@ -34,7 +34,7 @@ function Opcion({ clave, titulo, detalle, opciones }) {
 }
 
 export default function AjustesTab({ isActive }) {
-  const { tema, ajustes, currentTorneo, torneoData, restaurarDatos, addToast, confirm, logout } = useApp()
+  const { temaActivo, ajustes, currentTorneo, torneoData, restaurarDatos, addToast, confirm, logout } = useApp()
   const archivo = useRef(null)
   if (!isActive) return null
 
@@ -65,8 +65,8 @@ export default function AjustesTab({ isActive }) {
       <section className="panel">
         <h3>Tema</h3>
         <SelectorTema />
-        <Interruptor clave="neon" titulo="Modo neón" disabled={!esOscuro(tema)}
-          detalle={esOscuro(tema) ? 'Colores intensos y brillo sobre tu tema oscuro.' : 'Elige un tema oscuro para activarlo.'} />
+        <Interruptor clave="neon" titulo="Modo neón" disabled={!temaActivo.oscuro}
+          detalle={temaActivo.oscuro ? 'Colores intensos y brillo sobre tu tema oscuro.' : 'Elige un tema oscuro para activarlo.'} />
       </section>
 
       <section className="panel">
@@ -74,7 +74,7 @@ export default function AjustesTab({ isActive }) {
         <Opcion clave="texto" titulo="Tamaño del texto" opciones={[['chico', 'Chico'], ['normal', 'Normal'], ['grande', 'Grande']]} />
         <Interruptor clave="compacto" titulo="Vista compacta" detalle="Menos espacio entre filas para ver más partidos." />
         <Interruptor clave="animaciones" titulo="Animaciones" />
-        <Opcion clave="moduloInicial" titulo="Al entrar, abrir" opciones={MODULOS.filter(m => !m.oculto).map(m => [m.id, m.nombre])} />
+        <Opcion clave="moduloInicial" titulo="Al entrar, abrir" opciones={MODULOS.filter(m => !m.oculto && !m.admin).map(m => [m.id, m.nombre])} />
       </section>
 
       <section className="panel">
@@ -88,9 +88,18 @@ export default function AjustesTab({ isActive }) {
       </section>
 
       <section className="panel">
+        <h3>Avisos y calendario</h3>
+        <Avisos />
+        <Suscripcion />
+        <Instalar />
+      </section>
+
+      <section className="panel"><h3>Historial</h3><Historial /></section>
+
+      <section className="panel">
         <h3>Mis datos</h3>
         <div className="ajuste">
-          <span><strong>Llevar los partidos a mi calendario</strong><small>Archivo .ics para Google, Apple u Outlook, {ajustes.equipo ? 'solo con tu equipo' : 'con todos los partidos'}.</small></span>
+          <span><strong>Descargar los partidos</strong><small>Archivo .ics que no se actualiza, {ajustes.equipo ? 'solo con tu equipo' : 'con todos los partidos'}.</small></span>
           <button className="btn btn-sm btn-secondary" onClick={exportarCalendario}>Descargar</button>
         </div>
         <div className="ajuste">

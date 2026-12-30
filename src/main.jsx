@@ -5,6 +5,10 @@ import '../css/styles.css'
 import '../css/layout.css'
 import { AppProvider } from './context/AppContext'
 import App from './App'
+import { escucharInstalacion } from './utils/instalar'
+
+escucharInstalacion()
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

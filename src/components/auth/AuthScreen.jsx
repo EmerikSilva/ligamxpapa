@@ -1,11 +1,15 @@
 import { useState } from 'react'
 import PwdInput from '../ui/PwdInput'
-import { authLogin, authRegister } from '../../api/client'
+import { authLogin, authRecuperar, authRegister, authRestablecer } from '../../api/client'
 import { useApp } from '../../context/AppContext'
 
 export default function AuthScreen() {
   const { login, addToast } = useApp()
-  const [tab, setTab] = useState('login')
+  const [enlace] = useState(() => window.location.hash.match(/^#\/?restablecer\/(.+)$/)?.[1] || '')
+  const [tab, setTab] = useState(enlace ? 'restablecer' : 'login')
+  const [recordar, setRecordar] = useState(true)
+  const [correo, setCorreo] = useState('')
+  const [enviado, setEnviado] = useState(false)
 
   const [loginUser, setLoginUser] = useState('')
   const [loginPwd, setLoginPwd]   = useState('')
@@ -18,19 +22,37 @@ export default function AuthScreen() {
   const [regErr, setRegErr]     = useState('')
   const [regBusy, setRegBusy]   = useState(false)
 
+  async function handleRecuperar(e) {
+    e.preventDefault()
+    setLoginBusy(true); setLoginErr('')
+    const r = await authRecuperar(loginUser)
+    setLoginBusy(false)
+    if (r.error) setLoginErr(r.error); else setEnviado(true)
+  }
+
+  async function handleRestablecer(e) {
+    e.preventDefault()
+    setLoginBusy(true); setLoginErr('')
+    const r = await authRestablecer(enlace, loginPwd)
+    if (r.error) { setLoginErr(r.error); setLoginBusy(false); return }
+    window.history.replaceState(null, '', window.location.pathname)
+    await login(r.user)
+    addToast('Contraseña actualizada.')
+  }
+
   async function handleLogin(e) {
     e.preventDefault()
     setLoginBusy(true); setLoginErr('')
     const r = await authLogin(loginUser, loginPwd)
     if (r.error) { setLoginErr(r.error); setLoginBusy(false); return }
-    await login(r.user)
+    await login(r.user, recordar)
     setLoginBusy(false)
   }
 
   async function handleRegister(e) {
     e.preventDefault()
     setRegBusy(true); setRegErr('')
-    const r = await authRegister(regUser, regName, regPwd)
+    const r = await authRegister(regUser, regName, regPwd, correo)
     if (r.error) { setRegErr(r.error); setRegBusy(false); return }
     await login(r.user)
     setRegBusy(false)
@@ -69,9 +91,35 @@ export default function AuthScreen() {
                 value={loginPwd} onChange={e => setLoginPwd(e.target.value)} />
             </div>
             {loginErr && <div className="auth-error">{loginErr}</div>}
+            <label className="auth-recordar"><input type="checkbox" checked={recordar} onChange={e => setRecordar(e.target.checked)} /> Mantener la sesión abierta en este dispositivo</label>
             <button type="submit" className="btn btn-primary auth-submit" disabled={loginBusy}>
               {loginBusy ? 'Entrando…' : 'Entrar'}
             </button>
+            <button type="button" className="auth-enlace" onClick={() => { setLoginErr(''); setTab('recuperar') }}>Olvidé mi contraseña</button>
+          </form>
+        )}
+
+        {tab === 'recuperar' && (enviado
+          ? <p className="auth-nota">Si esa cuenta existe y tiene un correo registrado, te llegará un enlace. Vence en una hora. Revisa también la carpeta de spam.</p>
+          : (
+            <form className="auth-form" onSubmit={handleRecuperar}>
+              <div className="form-group">
+                <label className="form-label" htmlFor="rec-usuario">Usuario o correo</label>
+                <input id="rec-usuario" className="form-input" autoComplete="username" value={loginUser} onChange={e => setLoginUser(e.target.value)} />
+              </div>
+              {loginErr && <div className="auth-error">{loginErr}</div>}
+              <button type="submit" className="btn btn-primary auth-submit" disabled={loginBusy}>{loginBusy ? 'Enviando…' : 'Enviarme un enlace'}</button>
+            </form>
+          ))}
+
+        {tab === 'restablecer' && (
+          <form className="auth-form" onSubmit={handleRestablecer}>
+            <div className="form-group">
+              <span className="form-label">Contraseña nueva <span className="form-hint">(mínimo 8 caracteres)</span></span>
+              <PwdInput autoComplete="new-password" value={loginPwd} onChange={e => setLoginPwd(e.target.value)} />
+            </div>
+            {loginErr && <div className="auth-error">{loginErr}</div>}
+            <button type="submit" className="btn btn-primary auth-submit" disabled={loginBusy}>{loginBusy ? 'Guardando…' : 'Guardar y entrar'}</button>
           </form>
         )}
 
@@ -88,8 +136,12 @@ export default function AuthScreen() {
                 value={regUser} onChange={e => setRegUser(e.target.value)} />
             </div>
             <div className="form-group">
+              <label className="form-label" htmlFor="reg-correo">Correo <span className="form-hint">(opcional, para recuperar tu contraseña)</span></label>
+              <input id="reg-correo" type="email" className="form-input" autoComplete="email" value={correo} onChange={e => setCorreo(e.target.value)} />
+            </div>
+            <div className="form-group">
               <label className="form-label">
-                Contraseña <span className="form-hint">(mínimo 4 caracteres)</span>
+                Contraseña <span className="form-hint">(mínimo 8 caracteres)</span>
               </label>
               <PwdInput placeholder="••••••••" autoComplete="new-password"
                 value={regPwd} onChange={e => setRegPwd(e.target.value)} />

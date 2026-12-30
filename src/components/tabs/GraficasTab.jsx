@@ -11,6 +11,8 @@ import { Line } from 'react-chartjs-2'
 import { LIGA_MX_TEAMS } from '../../data/teams'
 import { calculateStandings } from '../../utils/standings'
 import { legibleSobre } from '../../utils/color'
+import Segmento from '../ui/Segmento'
+import Repeticion from '../analisis/Repeticion'
 import { useApp } from '../../context/AppContext'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
@@ -129,6 +131,7 @@ function TeamChip({ team, active, onToggle }) {
 
 export default function GraficasTab({ isActive }) {
   const { currentTorneo, tema, ajustes } = useApp()
+  const [vista, setVista] = useState('lineas')
   const [visible, setVisible] = useState(() => new Set(LIGA_MX_TEAMS.map(t => t.id)))
 
   const { labels, datasets: base } = useMemo(() => {
@@ -186,6 +189,9 @@ export default function GraficasTab({ isActive }) {
     <div className="tab-panel active" id="tab-graficas">
       <div className="section-header">
         <h2 className="section-title">Evolución de Posiciones</h2>
+        <Segmento opciones={[['lineas', 'Gráfica'], ['repeticion', 'Repetición']]} valor={vista} onChange={setVista} etiqueta="Vista" />
+      </div>
+      {vista === 'repeticion' ? <Repeticion /> : <>
         <div className="grafica-presets">
           <button className="btn btn-sm btn-secondary" id="btn-graf-todos"
             onClick={() => setVisible(new Set(LIGA_MX_TEAMS.map(t => t.id)))}>
@@ -203,7 +209,6 @@ export default function GraficasTab({ isActive }) {
             Ninguno
           </button>
         </div>
-      </div>
 
       <div className="card grafica-card">
         {labels.length > 0 ? (
@@ -232,6 +237,7 @@ export default function GraficasTab({ isActive }) {
           </div>
         </div>
       </div>
+      </>}
     </div>
   )
 }

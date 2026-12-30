@@ -42,4 +42,5 @@ export const pedirGrupos = (action, datos) => pedir('grupos', { metodo: 'POST', 
 
 export const claveDeAvisos = () => pedir('avisos')
 export const guardarAviso = cuerpo => pedir('avisos', { metodo: 'POST', cuerpo })
+export const probarAviso = () => pedir('avisos', { metodo: 'POST', cuerpo: { probar: true } })
 export const borrarAviso = sub => pedir('avisos', { metodo: 'DELETE', cuerpo: { sub } })

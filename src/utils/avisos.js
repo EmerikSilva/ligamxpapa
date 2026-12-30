@@ -6,20 +6,22 @@ export const soportaAvisos = () => 'serviceWorker' in navigator && 'PushManager'
 const registro = async () => (await navigator.serviceWorker.getRegistration()) || null
 const suscripcion = async () => (await registro())?.pushManager.getSubscription() || null
 const bytes = b64 => Uint8Array.from(atob(b64.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
-const enviar = (sub, equipo) => guardarAviso({ sub: sub.toJSON(), equipo, tz: Intl.DateTimeFormat().resolvedOptions().timeZone })
+/** Lo que el servidor necesita saber de los ajustes. */
+export const preferencias = a => ({ equipo: a.equipo, pref: { equipo: a.avisoEquipo, quiniela: a.avisoQuiniela, grupos: a.avisoGrupos } })
+const enviar = (sub, prefs) => guardarAviso({ sub: sub.toJSON(), ...prefs, tz: Intl.DateTimeFormat().resolvedOptions().timeZone })
 
 export const avisosActivos = async () => soportaAvisos() && Notification.permission === 'granted' && !!(await suscripcion())
 
-export async function activarAvisos(equipo) {
+export async function activarAvisos(prefs) {
   const { clave, error } = await claveDeAvisos()
   if (error) return error
   if (!clave) return 'Los avisos todavía no están activados en este sitio.'
-  if (await Notification.requestPermission() !== 'granted') return 'Tu navegador tiene bloqueados los avisos de este sitio.'
+  if (await Notification.requestPermission() !== 'granted') return 'Tu navegador tiene bloqueados los avisos de este sitio. Permítelos en el candado junto a la dirección.'
   const reg = await registro()
   if (!reg) return 'Recarga la página e inténtalo de nuevo.'
   try {
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(clave) })
-    return (await enviar(sub, equipo)).error || null
+    return (await enviar(sub, prefs)).error || null
   } catch { return 'Tu navegador no permitió activar los avisos.' }
 }
 
@@ -31,9 +33,9 @@ export async function desactivarAvisos() {
   return error || null
 }
 
-/** Si cambia de equipo, los avisos siguen al nuevo. */
-export async function actualizarAvisos(equipo) {
-  if (await avisosActivos()) await enviar(await suscripcion(), equipo)
+/** Mantiene al día el equipo y las preferencias en el servidor. */
+export async function actualizarAvisos(prefs) {
+  if (await avisosActivos()) await enviar(await suscripcion(), prefs)
 }
 
 /** Con la app abierta, avisa una hora antes. Devuelve cómo cancelarlo. */

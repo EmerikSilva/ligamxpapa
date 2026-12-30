@@ -175,7 +175,7 @@ a.team-name:hover { text-decoration: underline; }
 .rivales, .lista-simple, .probabilidades, .logros, .cruces, .ayudas, .sim-tabla { margin: 0; padding: 0; list-style: none; }
 .rivales li { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: .86rem; border-top: 1px solid var(--border); }
 .mi-equipo + .rivales { margin-top: 12px; }
-.rivales li > span:nth-of-type(1) { flex: 1; min-width: 0; }
+.rivales li > :is(img, .team-badge) + span { flex: 1; min-width: 0; }
 .rivales small { display: block; font-size: .78rem; color: var(--text-md); }
 .necesita { margin-top: 12px; font-size: .88rem; line-height: 1.5; }
 .necesita + .cal-vacio { margin-top: 6px; line-height: 1.5; }
@@ -358,3 +358,6 @@ a.team-name:hover { text-decoration: underline; }
 .tarjeta img, .tarjeta-espera { width: min(300px, 100%); height: auto; aspect-ratio: 4 / 5; border: 1px solid var(--border-md); border-radius: var(--radius); }
 .tarjeta-espera { display: grid; place-items: center; font-size: .86rem; color: var(--text-md); }
 .modal-footer { flex-wrap: wrap; }
+.estrenar h3 { margin-bottom: 6px; }
+.estrenar .ajuste:first-of-type { border-top: 0; }
+.auth-card > .auth-enlace { display: block; margin: 10px auto 0; }

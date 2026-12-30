@@ -10,6 +10,10 @@ import { escucharInstalacion } from './utils/instalar'
 escucharInstalacion()
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 
+const sinPunto = () => { if (document.visibilityState === 'visible') navigator.clearAppBadge?.().catch(() => {}) }
+sinPunto()
+document.addEventListener('visibilitychange', sinPunto)
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AppProvider>

@@ -9,8 +9,111 @@
   "background_color": "#f3f5f4",
   "theme_color": "#176b41",
   "icons": [
-    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icono-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icono-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "scope": "/",
+  "categories": [
+    "sports"
+  ],
+  "shortcuts": [
+    {
+      "name": "Calendario",
+      "url": "/#/calendario",
+      "icons": [
+        {
+          "src": "/icono-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Pronósticos",
+      "url": "/#/pronosticos",
+      "icons": [
+        {
+          "src": "/icono-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Grupos",
+      "url": "/#/grupos",
+      "icons": [
+        {
+          "src": "/icono-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Tabla",
+      "url": "/#/tabla",
+      "icons": [
+        {
+          "src": "/icono-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/captura-celular-inicio.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Inicio"
+    },
+    {
+      "src": "/captura-celular-tabla.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Tabla de posiciones"
+    },
+    {
+      "src": "/captura-celular-pronosticos.png",
+      "sizes": "780x1688",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Pronósticos"
+    },
+    {
+      "src": "/captura-computadora-inicio.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Inicio"
+    },
+    {
+      "src": "/captura-computadora-tabla.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Tabla de posiciones"
+    },
+    {
+      "src": "/captura-computadora-pronosticos.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Pronósticos"
+    }
   ]
 }

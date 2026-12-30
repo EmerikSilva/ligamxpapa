@@ -14,14 +14,15 @@ const CADA = 45e3
 const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 const volver = () => { window.location.hash = '/grupos' }
 
-export default function Grupo({ id }) {
+export default function Grupo({ id, inicial }) {
   const { authUser, torneoData, setTorneoActual, currentTorneo, addToast, confirm } = useApp()
   const [g, setG] = useState(null)
   const [error, setError] = useState('')
-  const [jornada, setJornada] = useState(null)
+  const [jornada, setJornada] = useState(inicial)
   const [abiertos, setAbiertos] = useState(new Set())
   const [tarjeta, setTarjeta] = useState(false)
   const pedido = useRef(0) // descarta respuestas que llegan tarde
+  const primera = useRef(true)
   const mios = useRef(torneoData.torneos)
   mios.current = torneoData.torneos
 
@@ -38,8 +39,9 @@ export default function Grupo({ id }) {
     let vivo = true
     cargar(jornada).then(async r => {
       // Los pronósticos escritos antes de entrar al grupo también cuentan
-      const mio = vivo && !jornada && r?.torneo && mios.current.find(t => idComun(t) === r.torneo)
+      const mio = vivo && primera.current && r?.torneo && mios.current.find(t => idComun(t) === r.torneo)
       if (mio && Object.keys(mio.pronosticos || {}).length && !(await enviarPronosticos(mio)).error && vivo) cargar(jornada)
+      if (vivo) primera.current = false
     })
     const actualizar = () => { if (document.visibilityState === 'visible') cargar(jornada) }
     const reloj = setInterval(actualizar, CADA)

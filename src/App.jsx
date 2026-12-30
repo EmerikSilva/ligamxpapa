@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useApp } from './context/AppContext'
 import { MODULOS, moduloDeHash, paramDeHash } from './modules'
-import { actualizarAvisos, programarRecordatorio } from './utils/avisos'
+import { actualizarAvisos, preferencias, programarRecordatorio } from './utils/avisos'
 
 import AuthScreen      from './components/auth/AuthScreen'
 import Sidebar         from './components/layout/Sidebar'
@@ -58,8 +58,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', tecla)
   }, [authUser?.id])
 
-  useEffect(() => { if (authUser) actualizarAvisos(ajustes.equipo).catch(() => {}) }, [authUser?.id, ajustes.equipo])
-  useEffect(() => (authUser && ajustes.equipo ? programarRecordatorio(currentTorneo, ajustes.equipo) : undefined), [authUser?.id, ajustes.equipo, currentTorneo])
+  useEffect(() => { if (authUser) actualizarAvisos(preferencias(ajustes)).catch(() => {}) }, [authUser?.id, ajustes.equipo, ajustes.avisoEquipo, ajustes.avisoQuiniela, ajustes.avisoGrupos])
+  useEffect(() => (authUser && ajustes.equipo && ajustes.avisoEquipo ? programarRecordatorio(currentTorneo, ajustes.equipo) : undefined), [authUser?.id, ajustes.equipo, ajustes.avisoEquipo, currentTorneo])
 
   if (reanudando) return <><div className="modulo-estado abriendo">Abriendo tus torneos…</div><ToastContainer toasts={toasts} /></>
   if (!authUser) return <><AuthScreen /><ToastContainer toasts={toasts} /></>

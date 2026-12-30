@@ -110,6 +110,27 @@ test('sin internet: abre, captura y sube al volver la señal', async ({ page, co
   await expect.poll(async () => (await leer(request, c)).torneos[0].jornadas[0].partidos.some(p => p.golesLocal === 7), { timeout: 12000 }).toBe(true)
 })
 
+test('instalar y avisos: se invita en Inicio, y un aviso se muestra', async ({ page, context, request }) => {
+  await entrar(page, await cuenta(request))
+  const tarjeta = page.locator('.estrenar')
+  await expect(tarjeta).toContainText('Instalar la app')
+  await expect(tarjeta.getByRole('button', { name: 'Activar' })).toBeVisible()
+  await tarjeta.getByRole('button', { name: 'Ocultar' }).click()
+  await page.reload()
+  await page.locator('#tab-inicio').waitFor()
+  await expect(tarjeta).toHaveCount(0)
+
+  await context.grantPermissions(['notifications'])
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  const cdp = await context.newCDPSession(page)
+  let registro
+  cdp.on('ServiceWorker.workerRegistrationUpdated', e => { registro = e.registrations.at(-1)?.registrationId ?? registro })
+  await cdp.send('ServiceWorker.enable')
+  await expect.poll(() => registro).toBeTruthy()
+  await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:5199', registrationId: registro, data: JSON.stringify({ titulo: 'Casa', texto: 'Ana: hola', url: '/#/grupos', id: 'com-1' }) })
+  await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(n => [n.title, n.body, n.data.url]))).toEqual([['Casa', 'Ana: hola', '/#/grupos']])
+})
+
 test('salir borra los datos del dispositivo', async ({ page, request }) => {
   await entrar(page, await cuenta(request))
   await page.locator('.side-salir').click()
@@ -330,6 +351,7 @@ test.describe('gestos', () => {
     await expect(page.locator('.cal-nav h3')).toContainText('marzo')
     await ir(page, 'jornadas/1')
     await page.locator('.jornada-card.open .match-card').first().click()
+    await page.locator('.modal').evaluate(e => Promise.all(e.getAnimations().map(a => a.finished))) // se mide con la ventana quieta
     const m = await page.locator('#score-local').boundingBox()
     await deslizar(m.x + 20, m.y + 20, m.x + 20, m.y - 58)
     await expect(page.locator('#score-local')).toHaveValue('3')

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Estrenar from '../ajustes/Estrenar'
 import LogoImg from '../ui/LogoImg'
 import Dificultad from '../ui/Dificultad'
 import Partido from '../calendario/Partido'
@@ -201,6 +202,7 @@ export default function InicioTab({ isActive }) {
         </div>
       </div>
       {editando && <Personalizar bloques={bloques} onCambiar={l => setAjuste('inicio', l)} />}
+      <Estrenar />
       <div className="inicio-bloques">
         {bloques.filter(x => x.visible).map(x => { const c = dibujar[x.id](); return c && <div key={x.id} className={x.mitad ? 'mitad' : ''}>{c}</div> })}
       </div>

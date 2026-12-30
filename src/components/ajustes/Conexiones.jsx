@@ -1,34 +1,50 @@
 import { useEffect, useState } from 'react'
-import { pedirSuscripcion } from '../../api/client'
-import { activarAvisos, avisosActivos, desactivarAvisos, soportaAvisos } from '../../utils/avisos'
-import { instalable, instalar } from '../../utils/instalar'
+import Interruptor from '../ui/Interruptor'
+import { pedirSuscripcion, probarAviso } from '../../api/client'
+import { activarAvisos, avisosActivos, desactivarAvisos, preferencias, soportaAvisos } from '../../utils/avisos'
+import { enIphone, instalable, instalada, instalar } from '../../utils/instalar'
 import { compartir } from '../../utils/compartir'
 import { getTeamById } from '../../data/teams'
 import { useApp } from '../../context/AppContext'
 
-const enIphone = /iphone|ipad/i.test(navigator.userAgent)
-const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
 
-export function Avisos() {
+/** `breve`: solo el botón para activar, sin elegir cuáles. */
+export function Avisos({ breve }) {
   const { ajustes, addToast } = useApp()
   const [activo, setActivo] = useState(false)
   const [busy, setBusy] = useState(false)
   useEffect(() => { avisosActivos().then(setActivo, () => {}) }, [])
-  const puede = soportaAvisos() && !!ajustes.equipo
   async function cambiar() {
     setBusy(true)
-    const error = activo ? await desactivarAvisos() : await activarAvisos(ajustes.equipo)
+    const error = activo ? await desactivarAvisos() : await activarAvisos(preferencias(ajustes))
     setBusy(false)
     if (error) { addToast(error, 'error'); return }
     setActivo(!activo)
     addToast(activo ? 'Avisos desactivados.' : 'Avisos activados en este dispositivo.')
   }
+  async function probar() {
+    setBusy(true)
+    const { error } = await probarAviso()
+    setBusy(false)
+    addToast(error || 'Aviso enviado. Debe llegar en unos segundos.', error ? 'error' : 'success')
+  }
+  const primeroInstalar = enIphone() && !instalada()
   return (
-    <div className="ajuste">
-      <span><strong>Avisos de {getTeamById(ajustes.equipo)?.name || 'mi equipo'}</strong>
-        <small>{!soportaAvisos() ? (enIphone ? 'En iPhone, primero instala la app en tu pantalla de inicio.' : 'Este navegador no permite avisos.') : !ajustes.equipo ? 'Primero elige tu equipo.' : 'El día que juega y cuando se publica su resultado. Con la app abierta, también una hora antes.'}</small></span>
-      <button className="btn btn-sm btn-secondary" disabled={busy || (!puede && !activo)} onClick={cambiar}>{activo ? 'Desactivar' : 'Activar'}</button>
-    </div>
+    <>
+      <div className="ajuste">
+        <span><strong>Avisos en este dispositivo</strong>
+          <small>{primeroInstalar ? 'En iPhone y iPad, primero instala la app y ábrela desde su icono.' : !soportaAvisos() ? 'Este navegador no permite avisos.' : activo ? 'Activados. Al cerrar sesión se desactivan aquí.' : 'Tus partidos, la quiniela y los comentarios de tus grupos, aunque la app esté cerrada.'}</small></span>
+        <span className="ajuste-botones">
+          {activo && <button className="btn btn-sm btn-secondary" disabled={busy} onClick={probar}>Probar</button>}
+          <button className={`btn btn-sm ${activo ? 'btn-secondary' : 'btn-primary'}`} disabled={busy || (!soportaAvisos() && !activo)} onClick={cambiar}>{activo ? 'Desactivar' : 'Activar'}</button>
+        </span>
+      </div>
+      {activo && !breve && <>
+        <Interruptor clave="avisoEquipo" titulo={`Partidos de ${getTeamById(ajustes.equipo)?.name || 'mi equipo'}`} disabled={!ajustes.equipo} detalle={ajustes.equipo ? 'El día que juega, antes de empezar y cuando se publica el resultado.' : 'Primero elige tu equipo.'} />
+        <Interruptor clave="avisoQuiniela" titulo="Quiniela" detalle="Si te falta pronosticar un partido y cuando sumas puntos." />
+        <Interruptor clave="avisoGrupos" titulo="Grupos" detalle="Comentarios nuevos y quién entra a los grupos que creaste." />
+      </>}
+    </>
   )
 }
 
@@ -38,8 +54,8 @@ export function Instalar() {
   return (
     <div className="ajuste">
       <span><strong>Instalar la app</strong>
-        <small>{instalada() ? 'Ya la estás usando como app.' : lista ? 'Se abre desde su propio icono y funciona sin internet.' : enIphone ? 'En Safari toca Compartir y luego Agregar a inicio.' : 'Búscala en el menú de tu navegador como Instalar app o Agregar a pantalla de inicio.'}</small></span>
-      {lista && !instalada() && <button className="btn btn-sm btn-secondary" onClick={() => instalar()}>Instalar</button>}
+        <small>{instalada() ? 'Ya la estás usando como app.' : lista ? 'Se abre desde su propio icono y funciona sin internet.' : enIphone() ? 'En Safari toca Compartir y luego Agregar a inicio.' : 'Búscala en el menú de tu navegador como Instalar app o Agregar a pantalla de inicio.'}</small></span>
+      {lista && !instalada() && <button className="btn btn-sm btn-primary" onClick={() => instalar()}>Instalar</button>}
     </div>
   )
 }

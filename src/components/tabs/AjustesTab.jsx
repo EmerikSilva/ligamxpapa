@@ -2,24 +2,12 @@ import { useRef } from 'react'
 import PerfilForm from '../ajustes/PerfilForm'
 import SelectorTema from '../ajustes/SelectorTema'
 import { Avisos, Historial, Instalar, Suscripcion } from '../ajustes/Conexiones'
+import Interruptor from '../ui/Interruptor'
 import { MODULOS } from '../../modules'
 import { LIGA_MX_TEAMS_ALPHA } from '../../data/teams'
 import { zonaHoraria } from '../../utils/datetime'
 import { descargarICS, descargarRespaldo } from '../../utils/exportar'
 import { useApp } from '../../context/AppContext'
-
-function Interruptor({ clave, titulo, detalle, disabled }) {
-  const { ajustes, setAjuste } = useApp()
-  return (
-    <label className={`ajuste${disabled ? ' inactivo' : ''}`}>
-      <span><strong>{titulo}</strong>{detalle && <small>{detalle}</small>}</span>
-      <span className="form-toggle">
-        <input type="checkbox" role="switch" checked={!disabled && ajustes[clave]} disabled={disabled} onChange={e => setAjuste(clave, e.target.checked)} />
-        <span className="toggle-track"><span className="toggle-thumb" /></span>
-      </span>
-    </label>
-  )
-}
 
 function Opcion({ clave, titulo, detalle, opciones }) {
   const { ajustes, setAjuste } = useApp()
@@ -88,10 +76,10 @@ export default function AjustesTab({ isActive }) {
       </section>
 
       <section className="panel">
-        <h3>Avisos y calendario</h3>
+        <h3>App, avisos y calendario</h3>
+        <Instalar />
         <Avisos />
         <Suscripcion />
-        <Instalar />
       </section>
 
       <section className="panel"><h3>Historial</h3><Historial /></section>

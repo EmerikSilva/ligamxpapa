@@ -6,6 +6,7 @@ import { deshacer as aplicarDeshacer, registrar } from '../utils/historial'
 import { preparar } from '../utils/publicados'
 import { temaResuelto } from '../data/temas'
 import { AJUSTES_INICIALES } from '../data/ajustes'
+import { desactivarAvisos } from '../utils/avisos'
 import { usarReloj12 } from '../utils/datetime'
 
 const AppContext = createContext(null)
@@ -174,6 +175,8 @@ export function AppProvider({ children }) {
   const logout = useCallback(async () => {
     await sync.current.subir()
     if (sync.current.hayPendientes() && !await confirm('Hay cambios que todavía no se suben a tu cuenta. Si sales ahora, se pierden.', 'Cambios sin guardar', 'Salir de todos modos')) return
+    // Los avisos llevan nombres y comentarios: no deben seguir llegando a un dispositivo sin sesión
+    await desactivarAvisos().catch(() => {})
     sync.current.cerrar()
     almacenLocal.borrar(SESION)
     api.clearToken()

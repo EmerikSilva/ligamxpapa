@@ -1,7 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { instalable, instalada, instalar } from '../../utils/instalar'
 import PwdInput from '../ui/PwdInput'
 import { authLogin, authRecuperar, authRegister, authRestablecer } from '../../api/client'
 import { useApp } from '../../context/AppContext'
+
+/** Aparece solo si el navegador ofrece instalar la app. */
+function InstalarAqui() {
+  const [lista, setLista] = useState(instalable)
+  useEffect(() => { const f = () => setLista(instalable()); window.addEventListener('instalable', f); return () => window.removeEventListener('instalable', f) }, [])
+  return lista && !instalada() ? <button type="button" className="auth-enlace" onClick={() => instalar()}>Instalar la app en este dispositivo</button> : null
+}
 
 export default function AuthScreen() {
   const { login, addToast } = useApp()
@@ -153,6 +161,7 @@ export default function AuthScreen() {
           </form>
         )}
 
+        <InstalarAqui />
         <p className="auth-aviso">Proyecto personal de Eme, no afiliado a la Liga MX ni a sus clubes.</p>
       </div>
     </div>

@@ -34,7 +34,8 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let m = {}
   try { m = e.data.json() } catch { /* aviso sin contenido */ }
-  e.waitUntil(self.registration.showNotification(m.titulo || 'Liga MX by Eme', { body: m.texto || '', icon: '/icono-192.png', badge: '/icono-192.png', tag: m.id, data: { url: m.url || '/' } }))
+  self.navigator.setAppBadge?.().catch(() => {}) // punto en el icono hasta que se abra la app
+  e.waitUntil(self.registration.showNotification(m.titulo || 'Liga MX by Eme', { body: m.texto || '', icon: '/icono-192.png', badge: '/icono-aviso.png', tag: m.id, data: { url: m.url || '/' } }))
 })
 self.addEventListener('notificationclick', e => {
   e.notification.close()

@@ -10,5 +10,8 @@ export const AJUSTES_INICIALES = {
   compacto: false,
   animaciones: true,
   preguntarSiguiente: true, // ofrecer el siguiente partido tras guardar
+  avisoEquipo: true,        // qué avisos recibir
+  avisoQuiniela: true,
+  avisoGrupos: true,
   inicio: null,             // bloques de Inicio: [{ id, visible }]; null = los de siempre
 }

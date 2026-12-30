@@ -9,7 +9,7 @@ function serviceWorker() {
     name: 'service-worker',
     apply: 'build',
     generateBundle(_, bundle) {
-      const publicos = readdirSync('public').filter(f => !f.startsWith('google')).map(f => `/${f}`)
+      const publicos = readdirSync('public').filter(f => !/^(google|captura)/.test(f)).map(f => `/${f}`)
       const archivos = ['/index.html', ...Object.keys(bundle).filter(f => f !== 'index.html').map(f => `/${f}`), ...publicos]
       const huella = createHash('sha256').update(JSON.stringify(archivos))
       publicos.forEach(f => huella.update(readFileSync(`public${f}`)))

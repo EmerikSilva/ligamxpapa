@@ -71,7 +71,7 @@ const blob = {
 }
 
 // Lo que se guarda desde que hay base de datos nunca estuvo en blob: no hace falta buscarlo allá
-const SOLO_BASE = /^liga-mx\/(grupos|juego|comentarios|intentos)\//
+const SOLO_BASE = /^liga-mx\/(grupos|juego|comentarios|intentos|avisos)\//
 
 /** consulta(sql, parametros) → filas. Se recibe para poder probarlo con otra base. */
 export function crearPostgres(consulta, respaldo = null) {
@@ -110,7 +110,7 @@ export function crearPostgres(consulta, respaldo = null) {
     async listar(p) {
       await preparar()
       const filas = await consulta('SELECT clave FROM documentos WHERE left(clave, length($1)) = $1', [p])
-      return [...new Set([...filas.map(f => f.clave), ...(respaldo ? await respaldo.listar(p) : [])])]
+      return [...new Set([...filas.map(f => f.clave), ...(respaldo && !SOLO_BASE.test(p) ? await respaldo.listar(p) : [])])]
     },
   }
 }

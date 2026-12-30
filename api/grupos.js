@@ -1,6 +1,8 @@
 import { randomBytes } from 'crypto'
 import { borrar, leer, listar, modificar } from '../server/almacen.js'
 import { Aviso, claveComentarios, claveDatos, claveGrupo, claveJuego, ruta, sesion, USUARIOS } from '../server/comun.js'
+import { avisar } from '../server/push.js'
+import { getTeamById } from '../src/data/teams.js'
 import { iguales } from '../server/cripto.js'
 import { mismoTorneo, oficiales, torneoOficial } from '../server/torneos.js'
 import { cerrado, conResultadosDe, MAX_COMENTARIO, REACCIONES, tablaQuiniela, unirPronosticos, vistaPartido } from '../src/utils/quiniela.js'
@@ -85,14 +87,19 @@ const acciones = {
       if (j.grupos.length >= MAX_GRUPOS) throw new Aviso(`Puedes estar en ${MAX_GRUPOS} grupos como máximo.`)
       return { ...j, grupos: [...j.grupos, id] }
     })
+    let nuevo = false
     try {
       await cambiarGrupo(id, g => {
+        nuevo = false
         if (!iguales(g.codigo, codigo)) throw new Aviso('Esta invitación ya no es válida. Pide un enlace nuevo.')
         if (g.miembros.includes(uid)) return undefined
         if (g.miembros.length >= MAX_MIEMBROS) throw new Aviso(`El grupo ya está completo (${MAX_MIEMBROS} personas).`)
+        nuevo = true
         return { ...g, miembros: [...g.miembros, uid] }
       })
     } catch (e) { await olvidarGrupo(uid, id); throw e }
+    const g = await leerGrupo(id)
+    if (nuevo && g) await avisar([g.creador], 'grupos', { titulo: g.nombre, texto: `${(await nombres()).get(uid) || 'Alguien'} entró al grupo.`, url: `/#/grupos/${id}`, id: `entra-${id}-${uid}` })
     return { id }
   },
 
@@ -137,7 +144,13 @@ const acciones = {
       if (l.length >= MAX_POR_JORNADA) throw new Aviso('Esta jornada ya llegó al máximo de comentarios.')
       return [...l, { id: azar(6), partido: p.clave, uid, texto: m, ts: Date.now(), reacciones: {} }]
     })
-    return { comentarios: comentariosVisibles(r.lista, await nombres()) }
+    const quienes = await nombres(), equipo = x => getTeamById(x)?.name || x
+    // Mismo id por partido: varios comentarios seguidos ocupan un solo aviso
+    await avisar(g.miembros.filter(x => x !== uid), 'grupos', {
+      titulo: `${g.nombre}: ${equipo(p.localId)} vs ${equipo(p.visitanteId)}`, texto: `${quienes.get(uid) || 'Alguien'}: ${m.length > 120 ? `${m.slice(0, 119)}…` : m}`,
+      url: `/#/grupos/${id}.${p.numero}`, id: `com-${id}-${p.clave}`,
+    })
+    return { comentarios: comentariosVisibles(r.lista, quienes) }
   },
 
   async reaccionar({ id, jornada, comentario, reaccion }, uid) {

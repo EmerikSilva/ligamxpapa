@@ -17,7 +17,15 @@ export async function suscriptores() {
   return docs.filter(d => d?.datos.subs?.length).map(d => d.datos)
 }
 
+/* Qué quiere recibir cada persona. Sin elegir nada, recibe todo. */
+export const TIPOS = ['equipo', 'quiniela', 'grupos']
+export const quiere = (s, tipo) => s.pref?.[tipo] !== false
+
+let sustituto = null
+export function usarEnvio(fn) { sustituto = fn } // para las pruebas
+
 export async function enviar({ uid, subs }, mensaje) {
+  if (sustituto) return sustituto(uid, mensaje)
   const webpush = (await import('web-push')).default
   webpush.setVapidDetails(process.env.VAPID_CONTACTO || sitio(), process.env.VAPID_PUBLICA, process.env.VAPID_PRIVADA)
   const vencidas = []
@@ -26,4 +34,28 @@ export async function enviar({ uid, subs }, mensaje) {
     .then(() => { ok++ }, e => { if (e.statusCode === 404 || e.statusCode === 410) vencidas.push(s.endpoint) })))
   if (vencidas.length) await modificar(claveAvisos(uid), null, d => d && { ...d, subs: d.subs.filter(s => !vencidas.includes(s.endpoint)) })
   return ok
+}
+
+/** Avisa a varias personas. Nunca hace fallar ni retrasa mucho la acción que lo provocó. */
+export async function avisar(uids, tipo, mensaje) {
+  if (!clavePush() || !uids.length) return
+  const todo = Promise.all(uids.map(async uid => {
+    const s = (await leer(claveAvisos(uid)))?.datos
+    if (s?.subs?.length && quiere(s, tipo)) await enviar(s, mensaje)
+  }).map(p => p.catch(e => console.error('[aviso]', e.message))))
+  await Promise.race([todo, new Promise(r => { setTimeout(r, 4000).unref?.() })])
+}
+
+const DOS_DIAS = 48 * 3600e3
+/** Deja solo los mensajes que esa persona no ha recibido y los anota, para no repetirlos. */
+export async function sinRepetir(uid, mensajes) {
+  let nuevos = []
+  await modificar(claveAvisos(uid), null, d => {
+    const ya = Object.fromEntries(Object.entries(d?.ya || {}).filter(([, ts]) => Date.now() - ts < DOS_DIAS))
+    nuevos = d ? mensajes.filter(m => !ya[m.id]) : []
+    if (!nuevos.length) return undefined
+    nuevos.forEach(m => { ya[m.id] = Date.now() })
+    return { ...d, ya }
+  })
+  return nuevos
 }

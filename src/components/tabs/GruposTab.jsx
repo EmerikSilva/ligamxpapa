@@ -81,9 +81,10 @@ function MisGrupos() {
 export default function GruposTab({ isActive, param }) {
   if (!isActive) return null
   const [id, codigo] = param.split('.')
+  // #/grupos/<id>, #/grupos/<id>.<jornada> (desde un aviso) o #/grupos/<id>.<código> (invitación)
   return (
     <div id="tab-grupos">
-      {id && !codigo ? <Grupo key={id} id={id} /> : <>
+      {id && (!codigo || /^\d{1,2}$/.test(codigo)) ? <Grupo key={param} id={id} inicial={Number(codigo) || null} /> : <>
         <div className="section-header"><h2 className="section-title">Grupos</h2></div>
         {codigo ? <Invitacion key={param} id={id} codigo={codigo} /> : <MisGrupos />}
       </>}

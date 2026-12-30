@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import LogoImg from '../ui/LogoImg'
 import Dificultad from '../ui/Dificultad'
+import CaraACara from '../analisis/CaraACara'
 import Partido from '../calendario/Partido'
 import ResultadoModal from '../modals/ResultadoModal'
 import { getTeamById, LIGA_MX_TEAMS_ALPHA } from '../../data/teams'
@@ -85,6 +86,8 @@ export default function EquiposTab({ isActive, param }) {
         })}</ul> : <p className="cal-vacio">No quedan partidos programados.</p>}
         {necesita && <p className="necesita">{necesita.frase}</p>}
       </section>
+
+      <CaraACara key={team.id} equipo={team.id} sugerido={proximos[0] && (proximos[0].localId === team.id ? proximos[0].visitanteId : proximos[0].localId)} />
 
       {d.goleo.length > 0 && <section className="panel"><h3>Sus goleadores</h3><ol className="lista-simple">{d.goleo.map(x => <li key={x.id}><span>{x.jugador}</span><strong>{x.goles}</strong></li>)}</ol></section>}
 

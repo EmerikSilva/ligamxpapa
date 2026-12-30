@@ -70,19 +70,23 @@ const blob = {
   },
 }
 
+// Lo que se guarda desde que hay base de datos nunca estuvo en blob: no hace falta buscarlo allá
+const SOLO_BASE = /^liga-mx\/(grupos|juego|comentarios|intentos)\//
+
 /** consulta(sql, parametros) → filas. Se recibe para poder probarlo con otra base. */
 export function crearPostgres(consulta, respaldo = null) {
   let lista
   const preparar = () => (lista ||= consulta(`CREATE TABLE IF NOT EXISTS documentos (
     clave text PRIMARY KEY, valor text NOT NULL, version integer NOT NULL DEFAULT 1, actualizado timestamptz NOT NULL DEFAULT now())`, [])
-    .catch(e => { lista = null; throw e }))
+    // 23505: otra petición creó la tabla en el mismo instante
+    .catch(e => { if (e.code === '23505') return; lista = null; throw e }))
   const fila = async k => (await consulta('SELECT valor, version FROM documentos WHERE clave = $1', [k]))[0]
   return {
     tipo: 'postgres',
     async leer(k) {
       await preparar()
       let f = await fila(k)
-      if (!f && respaldo) {
+      if (!f && respaldo && !SOLO_BASE.test(k)) {
         const viejo = await respaldo.leer(k)
         if (!viejo) return null
         await consulta('INSERT INTO documentos (clave, valor) VALUES ($1, $2) ON CONFLICT DO NOTHING', [k, viejo.crudo])
@@ -100,7 +104,7 @@ export function crearPostgres(consulta, respaldo = null) {
     },
     async borrar(k) {
       await preparar()
-      await respaldo?.borrar(k)
+      if (!SOLO_BASE.test(k)) await respaldo?.borrar(k)
       await consulta('DELETE FROM documentos WHERE clave = $1', [k])
     },
     async listar(p) {

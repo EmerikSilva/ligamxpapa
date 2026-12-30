@@ -138,7 +138,7 @@ for (const [titulo, ancho, ajustes, tema] of [
     test.setTimeout(45000)
     await page.setViewportSize({ width: ancho, height: 820 })
     await entrar(page, await cuenta(request, { jugadas: 6, ajustes, tema }))
-    for (const m of ['inicio', 'calendario', 'jornadas/6', 'tabla', 'liguilla', 'concacaf', 'pronosticos', 'simulador', 'equipos', 'estadisticas', 'graficas', 'ajustes', 'pantalla']) {
+    for (const m of ['inicio', 'calendario', 'jornadas/6', 'tabla', 'liguilla', 'concacaf', 'pronosticos', 'grupos', 'simulador', 'equipos', 'estadisticas', 'graficas', 'ajustes', 'pantalla']) {
       await ir(page, m)
       await page.waitForTimeout(350)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), m).toBeLessThanOrEqual(0)
@@ -204,9 +204,91 @@ test('pronósticos: se guardan y se cierran al empezar', async ({ page, request 
   await page.locator('.sim-partido input').nth(0).fill('2')
   await page.locator('.sim-partido input').nth(1).fill('1')
   await guardado(page)
-  expect(Object.values((await leer(request, c)).torneos[0].pronosticos)).toEqual([{ l: 2, v: 1 }])
+  expect(Object.values((await leer(request, c)).torneos[0].pronosticos)).toEqual([{ l: 2, v: 1, t: expect.any(Number) }])
   await page.getByLabel('Jornada').selectOption('1')
   await expect(page.locator('.sim-partido input')).toHaveCount(0)
+})
+
+test('grupo: invitar, pronosticar, repartir puntos y comentar', async ({ page, browser, request }) => {
+  const [a, b] = [await cuenta(request, { jugadas: 6 }), await cuenta(request)]
+  await entrar(page, a)
+  await ir(page, 'grupos')
+  await page.getByLabel('Nombre').fill('La familia')
+  await page.getByRole('button', { name: 'Crear grupo' }).click()
+  await expect(page.locator('h2', { hasText: 'La familia' })).toBeVisible()
+  await expect(page.getByLabel('Jornada', { exact: true })).toHaveValue('7') // la primera que sigue abierta
+  const id = (await page.evaluate(() => location.hash)).split('/').pop()
+  const api = async (c, action, datos) => (await request.post('/api/grupos', { headers: { Authorization: `Bearer ${c.token}` }, data: { action, id, ...datos } })).json()
+  const { codigo } = await api(a, 'ver')
+
+  // La invitación se abre sin sesión y continúa después de entrar
+  const p2 = await (await browser.newContext()).newPage()
+  await p2.clock.install({ time: new Date('2027-02-16T18:00:00Z') })
+  await p2.goto(`/#/grupos/${id}.${codigo}`)
+  await p2.locator('input[autocomplete=username]').fill(b.nombre)
+  await p2.locator('input[autocomplete=current-password]').fill(CLAVE)
+  await p2.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await p2.getByRole('button', { name: 'Entrar al grupo' }).click()
+  await p2.getByRole('button', { name: 'Escribir mis pronósticos' }).click()
+  await p2.locator('.sim-partido input').nth(0).fill('2')
+  await p2.locator('.sim-partido input').nth(1).fill('1')
+  await expect(p2.getByText('Tus grupos ya tienen estos pronósticos')).toBeVisible()
+
+  // Quien creó el grupo ve que ya pronosticó, pero no el marcador
+  await page.reload()
+  await expect(page.locator('.grupo-partido').first()).toContainText('Ya pronosticaron 1 de 2')
+  await expect(page.locator('.grupo-partido').first()).not.toContainText('2-1')
+  await page.locator('.grupo-partido').first().getByRole('button', { name: 'Comentar' }).click()
+  await page.getByLabel('Escribe un comentario').fill('<b>¡Vamos!</b>')
+  await page.getByRole('button', { name: 'Enviar' }).click()
+  await expect(page.locator('.comentarios li')).toContainText('<b>¡Vamos!</b>') // se muestra como texto
+  await p2.goto(`/#/grupos/${id}`)
+  await p2.getByRole('button', { name: '1 comentario' }).click()
+  await p2.getByRole('button', { name: 'Reaccionar' }).click()
+  await p2.getByRole('button', { name: 'Risa' }).click()
+  await expect(p2.getByRole('button', { name: 'Risa: 1' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(p2.getByRole('button', { name: 'Eliminar grupo' })).toHaveCount(0)
+  if (process.env.FOTOS) for (const [w, n] of [[390, 'celular'], [1280, 'computadora']]) {
+    await p2.setViewportSize({ width: w, height: 820 }); await p2.screenshot({ path: `${process.env.FOTOS}/${n}-grupo.png`, fullPage: true })
+    expect(await p2.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+  }
+  await page.getByRole('button', { name: 'Eliminar grupo' }).click()
+  await page.getByRole('button', { name: 'Eliminar', exact: true }).click()
+  await expect(page.getByText('Crear un grupo')).toBeVisible()
+  expect((await api(b, 'ver')).error).toMatch(/ya no existe/)
+})
+
+test('imágenes para compartir y cara a cara', async ({ page, request }) => {
+  test.setTimeout(40000)
+  const c = await cuenta(request, { jugadas: 3, ajustes: { equipo: 'tigres' } })
+  const datos = await leer(request, c)
+  datos.torneos[0].pronosticos = Object.fromEntries(datos.torneos[0].jornadas[2].partidos.map((p, i) => [p.id, { l: p.golesLocal, v: i % 2 ? p.golesVisitante : p.golesVisitante + 1 }]))
+  await request.post('/api/data?v=2', { headers: { Authorization: `Bearer ${c.token}` }, data: { rev: 1, datos } })
+  await entrar(page, c)
+  const foto = async nombre => {
+    const img = page.locator('.tarjeta img')
+    await img.waitFor()
+    await page.waitForTimeout(300)
+    expect(await img.evaluate(i => [i.naturalWidth, i.naturalHeight])).toEqual([1080, 1350])
+    const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Compartir', exact: true }).click()])
+    expect(d.suggestedFilename()).toMatch(/\.png$/)
+    if (process.env.FOTOS) await d.saveAs(`${process.env.FOTOS}/imagen-${nombre}.png`)
+  }
+  await ir(page, 'tabla')
+  await page.getByRole('button', { name: 'Crear imagen' }).click()
+  await foto('tabla')
+  await page.getByRole('button', { name: 'Mis aciertos' }).click()
+  await foto('aciertos')
+  await page.getByRole('button', { name: 'Resultados', exact: true }).click()
+  await foto('jornada')
+  await page.getByLabel('Partido', { exact: true }).selectOption({ index: 1 })
+  await foto('partido')
+  await page.getByRole('button', { name: 'Cerrar' }).click()
+  await ir(page, 'equipos/tigres')
+  await page.getByLabel('Rival').selectOption('santos') // jornada 1
+  await expect(page.locator('.cara .lista-simple li')).toHaveCount(1)
+  await expect(page.locator('.cara')).toContainText('Clausura 2027, Jornada 1')
+  if (process.env.FOTOS) await page.locator('.cara').screenshot({ path: `${process.env.FOTOS}/cara.png` })
 })
 
 test('el administrador publica y a los demás les llega', async ({ page, browser, request }) => {

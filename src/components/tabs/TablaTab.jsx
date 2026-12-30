@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Segmento from '../ui/Segmento'
+import TarjetaModal from '../modals/TarjetaModal'
 import LogoImg from '../ui/LogoImg'
 import { TABLAS, tablaAlterna } from '../../utils/standings'
 import { useApp } from '../../context/AppContext'
@@ -9,6 +10,7 @@ const FORM_LABEL = { W: 'Victoria', D: 'Empate', L: 'Derrota' }
 export default function TablaTab({ isActive }) {
   const { currentTorneo, ajustes } = useApp()
   const [cual, setCual] = useState('general')
+  const [tarjeta, setTarjeta] = useState(false)
   if (!isActive || !currentTorneo) return null
 
   const rows = tablaAlterna(currentTorneo.jornadas || [], cual)
@@ -24,7 +26,9 @@ export default function TablaTab({ isActive }) {
           </div>
         </div>}
       </div>
-      <div className="tabla-tipos"><Segmento opciones={TABLAS} valor={cual} onChange={setCual} etiqueta="Tipo de tabla" /></div>
+      <div className="tabla-tipos"><Segmento opciones={TABLAS} valor={cual} onChange={setCual} etiqueta="Tipo de tabla" />
+        {cual === 'general' && <button className="btn btn-sm btn-secondary" onClick={() => setTarjeta(true)}>Crear imagen</button>}</div>
+      {tarjeta && <TarjetaModal inicial="tabla" onClose={() => setTarjeta(false)} />}
       <div className="card">
         <div className="table-scroll">
           <table className="standings-table">

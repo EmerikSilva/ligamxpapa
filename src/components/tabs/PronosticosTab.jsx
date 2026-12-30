@@ -1,16 +1,28 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import TarjetaModal from '../modals/TarjetaModal'
 import LogoImg from '../ui/LogoImg'
 import { getTeamById } from '../../data/teams'
 import { balance, comenzo, logros, puntosDe } from '../../utils/pronosticos'
 import { fmtDate } from '../../utils/datetime'
+import { claveDe } from '../../utils/quiniela'
+import { useQuiniela } from '../../hooks/useQuiniela'
 import { useApp } from '../../context/AppContext'
 
 const nombre = id => getTeamById(id)?.name
+const ENVIO = {
+  enviando: 'Enviando a tus grupos…',
+  enviado: 'Tus grupos ya tienen estos pronósticos.',
+  cerrado: 'Un partido ya había empezado: ese cambio no cuenta en tus grupos.',
+  error: 'Todavía no llegan a tus grupos. Revisa tu internet y vuelve a abrir esta sección antes de que empiece el partido.',
+}
 
-export default function PronosticosTab({ isActive }) {
+export default function PronosticosTab({ isActive, param }) {
   const { currentTorneo, cambiarTorneo } = useApp()
   const [numero, setNumero] = useState(null)
   const [borrador, setBorrador] = useState({}) // marcadores a medio escribir
+  const [tarjeta, setTarjeta] = useState(false)
+  const quiniela = useQuiniela(currentTorneo, isActive)
+  useEffect(() => { if (isActive && Number(param)) setNumero(Number(param)) }, [isActive, param]) // #/pronosticos/9
   if (!isActive) return null
   const jornadas = [...(currentTorneo?.jornadas || [])].sort((a, b) => a.numero - b.numero)
   if (!jornadas.length) return <div id="tab-pronosticos" className="modulo-estado"><p>Este torneo todavía no tiene jornadas.</p></div>
@@ -25,9 +37,11 @@ export default function PronosticosTab({ isActive }) {
     const antes = borrador[llave] || { l: pr[p.id]?.l ?? '', v: pr[p.id]?.v ?? '' }
     const x = { ...antes, [lado]: texto === '' ? '' : Math.min(99, Math.max(0, Math.trunc(Number(texto)))) }
     setBorrador(s => ({ ...s, [llave]: x }))
-    cambiarTorneo(currentTorneo.id, t => {
-      const { [p.id]: _, ...resto } = t.pronosticos || {}
-      return { ...t, pronosticos: x.l === '' || x.v === '' ? resto : { ...resto, [p.id]: x } }
+    const t = Date.now(), vacio = x.l === '' || x.v === ''
+    if (!vacio || pr[p.id]) quiniela.cambiar(claveDe(jornada.numero, p), vacio ? { t } : { ...x, t })
+    cambiarTorneo(currentTorneo.id, torneo => {
+      const { [p.id]: _, ...resto } = torneo.pronosticos || {}
+      return { ...torneo, pronosticos: vacio ? resto : { ...resto, [p.id]: { ...x, t } } }
     })
   }
 
@@ -48,6 +62,11 @@ export default function PronosticosTab({ isActive }) {
           <div><dt>Exactos</dt><dd>{b.exactos}</dd></div>
           <div><dt>Racha</dt><dd>{b.racha}</dd></div>
         </dl>
+        <div className="grupo-acciones">
+          {b.contados > 0 && <button className="btn btn-sm btn-secondary" onClick={() => setTarjeta(true)}>Compartir mis aciertos</button>}
+          <a className="btn btn-sm btn-secondary" href="#/grupos">{quiniela.grupos.length ? 'Ver mis grupos' : 'Competir con amigos'}</a>
+        </div>
+        {quiniela.estado && <p className="cal-vacio" role="status">{ENVIO[quiniela.estado]}</p>}
       </section>
 
       <section className="panel">
@@ -74,6 +93,7 @@ export default function PronosticosTab({ isActive }) {
             <span className="barra"><i style={{ width: `${l.va / l.meta * 100}%` }} /></span><small>{l.listo ? 'Conseguido' : `${l.va} de ${l.meta}`}</small></li>
         ))}</ul>
       </section>
+      {tarjeta && <TarjetaModal inicial="aciertos" onClose={() => setTarjeta(false)} />}
     </div>
   )
 }

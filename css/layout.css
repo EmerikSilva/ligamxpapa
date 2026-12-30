@@ -300,3 +300,61 @@ a.team-name:hover { text-decoration: underline; }
   .pantalla-tabla li { padding: 8px 0; }
   .toast-container { left: 12px; right: 12px; bottom: 12px; }
 }
+
+/* ── Grupos, cara a cara e imágenes ─────────────────────── */
+.panel-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px; }
+.panel-titulo h3 { margin: 0; }
+.panel-titulo .form-input { width: auto; max-width: 100%; }
+.panel > .cal-vacio { margin-top: 12px; line-height: 1.5; }
+.panel h3 + .cal-vacio { margin-top: 0; }
+.lista-simple small { display: block; margin-top: 2px; font-size: .78rem; line-height: 1.4; color: var(--text-md); }
+.tabla-tipos .btn { margin-top: 10px; }
+.cara-barra { display: flex; gap: 2px; height: 10px; margin-top: 14px; overflow: hidden; border-radius: 5px; }
+.cara-barra i { flex: 0 1 0; background: var(--accent); }
+.cara-barra i:nth-child(2) { background: var(--border-lg); }
+.cara-barra i:nth-child(3) { background: var(--gold); }
+.cara .lista-simple { max-height: 300px; margin-top: 8px; overflow-y: auto; }
+
+.quiniela { width: 100%; font-size: .86rem; border-collapse: collapse; }
+.quiniela th { padding: 4px 8px; font-size: .76rem; font-weight: 500; color: var(--text-md); text-align: right; }
+.quiniela td { padding: 9px 8px; text-align: right; font-variant-numeric: tabular-nums; border-top: 1px solid var(--border); }
+.quiniela :is(th, td):nth-child(2) { width: 99%; text-align: left; overflow-wrap: anywhere; }
+.quiniela td:nth-child(2), .quiniela td:last-child { font-weight: 700; }
+.quiniela .mio td { background: var(--accent-dim); }
+.grupo-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.grupo-nuevo { display: grid; gap: 12px; max-width: 460px; }
+.grupo-nuevo h3 { margin: 0; }
+.grupo-nuevo label { display: grid; gap: 5px; font-size: .84rem; font-weight: 600; }
+.grupo-nuevo .btn { justify-self: start; }
+.grupo-partido { display: grid; justify-items: center; gap: 6px; padding: 16px 0; text-align: center; border-top: 1px solid var(--border); }
+.grupo-partido:first-of-type { margin-top: 14px; }
+.grupo-partido > small { font-size: .78rem; color: var(--text-md); }
+.grupo-marcador { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; font-size: .9rem; font-weight: 600; }
+.grupo-marcador span { display: flex; align-items: center; gap: 8px; text-align: left; }
+.grupo-marcador span:first-child { justify-content: flex-end; text-align: right; }
+.grupo-marcador strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.grupo-pronosticos { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.grupo-pronosticos li { padding: 4px 9px; font-size: .8rem; border: 1px solid var(--border-md); border-radius: var(--radius); }
+.grupo-pronosticos li.acierto { background: var(--accent-dim); border-color: var(--accent); }
+.grupo-pronosticos small { margin-left: 5px; color: var(--text-md); }
+.grupo-partido > .cal-link, .comentario-pie .cal-link { min-height: 32px; padding: 0 6px; }
+
+.comentarios { width: min(560px, 100%); text-align: left; }
+.comentarios ul { max-height: 420px; margin: 0 0 10px; padding: 0; overflow-y: auto; list-style: none; }
+.comentarios li { padding: 9px 0; border-top: 1px solid var(--border); }
+.comentarios li p { font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere; }
+.comentarios li .comentario-autor { font-size: .8rem; color: var(--text-md); }
+.comentario-autor strong { color: var(--text); }
+.comentario-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+.reaccion { min-height: 30px; padding: 2px 9px; font-size: .82rem; color: var(--text); border: 1px solid var(--border-md); border-radius: 15px; }
+.reaccion[aria-pressed="true"] { background: var(--accent-dim); border-color: var(--accent); }
+.reacciones { display: flex; gap: 4px; margin-top: 4px; }
+.reacciones button { width: 42px; height: 42px; font-size: 1.25rem; border-radius: var(--radius); }
+.reacciones button:hover { background: var(--card-hover); }
+
+.tarjeta { display: grid; gap: 12px; justify-items: center; }
+.tarjeta .input-row { width: 100%; }
+.tarjeta .input-row > * { min-width: 0; }
+.tarjeta img, .tarjeta-espera { width: min(300px, 100%); height: auto; aspect-ratio: 4 / 5; border: 1px solid var(--border-md); border-radius: var(--radius); }
+.tarjeta-espera { display: grid; place-items: center; font-size: .86rem; color: var(--text-md); }
+.modal-footer { flex-wrap: wrap; }

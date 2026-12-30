@@ -162,7 +162,7 @@ export default function InicioTab({ isActive }) {
     resumen: () => ultima && (
       <section className="panel">
         <h3>Jornada {ultima}</h3>
-        <p className="cal-vacio">Un texto con los marcadores y lo más importante, listo para compartir.</p>
+        <p className="cal-vacio">Los marcadores y lo más importante, en texto o en imagen, para compartir.</p>
         <button className="btn btn-sm btn-secondary" onClick={() => setResumen(true)}>Ver resumen</button>
       </section>
     ),
@@ -171,6 +171,7 @@ export default function InicioTab({ isActive }) {
         <h3>Mis pronósticos</h3>
         <p className="cal-vacio">{b.contados ? `${b.puntos} puntos, ${b.aciertos} aciertos de ${b.contados}. Racha actual: ${b.racha}.` : 'Escribe el marcador que esperas y junta puntos cuando aciertes.'}</p>
         <a className="ver-mas" href="#/pronosticos">Pronosticar la siguiente jornada</a>
+        <a className="ver-mas" href="#/grupos">Competir con amigos</a>
       </section>
     ),
     primeros: () => (

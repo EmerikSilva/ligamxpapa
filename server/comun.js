@@ -4,6 +4,9 @@ import { leer } from './almacen.js'
 export const USUARIOS = 'liga-mx/users.json'
 export const PUBLICADOS = 'liga-mx/publicados.json'
 export const claveDatos = uid => `liga-mx/data/${uid}.json`
+export const claveGrupo = id => `liga-mx/grupos/${id}.json`
+export const claveJuego = uid => `liga-mx/juego/${uid}.json` // sus grupos y sus pronósticos
+export const claveComentarios = (id, jornada) => `liga-mx/comentarios/${id}/${jornada}.json`
 export const claveAvisos = uid => `liga-mx/avisos/${uid}.json`
 
 /** Respuesta con un mensaje para el usuario. */

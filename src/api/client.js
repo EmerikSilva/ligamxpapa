@@ -38,6 +38,8 @@ export const pedirSuscripcion = () => pedir('calendario')
 export const publicarTorneo = cuerpo => pedir('publicado', { metodo: 'POST', cuerpo })
 export const retirarTorneo = id => pedir('publicado', { metodo: 'DELETE', cuerpo: { id } })
 
+export const pedirGrupos = (action, datos) => pedir('grupos', { metodo: 'POST', cuerpo: { ...datos, action } })
+
 export const claveDeAvisos = () => pedir('avisos')
 export const guardarAviso = cuerpo => pedir('avisos', { metodo: 'POST', cuerpo })
 export const borrarAviso = sub => pedir('avisos', { metodo: 'DELETE', cuerpo: { sub } })

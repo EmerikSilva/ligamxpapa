@@ -28,6 +28,8 @@ function apiLocal() {
     process.env.ALMACEN = 'memoria'
     process.env.TOKEN_SECRET ||= 'solo-para-desarrollo'
     process.env.ADMIN_USUARIOS ||= 'admin'
+    // Las pruebas fijan la fecha: así no cambian de resultado cuando avanza la temporada
+    if (process.env.HOY) { const real = Date.now, dif = Date.parse(process.env.HOY) - real(); Date.now = () => real() + dif }
     server.middlewares.use('/api', async (req, res) => {
       const url = new URL(req.url, 'http://local')
       const nombre = url.pathname.slice(1)

@@ -6,7 +6,7 @@ const test = base.extend({
   page: async ({ page }, usar) => {
     const errores = []
     page.on('pageerror', e => errores.push(e.message))
-    page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_|Load failed|Cannot load|due to access control checks|NetworkError/.test(m.text()) && errores.push(m.text()))
+    page.on('console', m => m.type() === 'error' && !/Failed to load (resource|‘https:\/\/a\.espncdn)|Failed to (load ‘https:\/\/fonts|preconnect)|ERR_|Load failed|Cannot load|due to access control checks|NetworkError/.test(m.text()) && errores.push(m.text()))
     await page.clock.install({ time: new Date('2027-02-16T18:00:00Z') })
     await usar(page)
     expect(errores).toEqual([])

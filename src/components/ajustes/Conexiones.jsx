@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import Interruptor from '../ui/Interruptor'
 import { pedirSuscripcion, probarAviso } from '../../api/client'
 import { activarAvisos, avisosActivos, desactivarAvisos, preferencias, soportaAvisos } from '../../utils/avisos'
-import { enIphone, instalable, instalada, instalar } from '../../utils/instalar'
-import { compartir } from '../../utils/compartir'
+import { comoInstalar, dentroDeOtraApp, enIphone, enlaceAlNavegador, instalable, instalada, instalar } from '../../utils/instalar'
+import { compartir, copiar } from '../../utils/compartir'
 import { getTeamById } from '../../data/teams'
 import { useApp } from '../../context/AppContext'
-
 
 /** `breve`: solo el botón para activar, sin elegir cuáles. */
 export function Avisos({ breve }) {
@@ -28,15 +27,15 @@ export function Avisos({ breve }) {
     setBusy(false)
     addToast(error || 'Aviso enviado. Debe llegar en unos segundos.', error ? 'error' : 'success')
   }
-  const primeroInstalar = enIphone() && !instalada()
+  const primeroInstalar = !dentroDeOtraApp() && enIphone() && !instalada()
   return (
     <>
       <div className="ajuste">
         <span><strong>Avisos en este dispositivo</strong>
-          <small>{primeroInstalar ? 'En iPhone y iPad, primero instala la app y ábrela desde su icono.' : !soportaAvisos() ? 'Este navegador no permite avisos.' : activo ? 'Activados. Al cerrar sesión se desactivan aquí.' : 'Tus partidos, la quiniela y los comentarios de tus grupos, aunque la app esté cerrada.'}</small></span>
+          <small>{primeroInstalar ? 'En iPhone y iPad, primero instala la app y ábrela desde su icono.' : !soportaAvisos() ? dentroDeOtraApp() ? 'Primero abre la página en tu navegador.' : 'Este navegador no permite avisos.' : activo ? 'Activados. Al cerrar sesión se desactivan aquí.' : 'Tus partidos, la quiniela y los comentarios de tus grupos, aunque la app esté cerrada.'}</small></span>
         <span className="ajuste-botones">
           {activo && <button className="btn btn-sm btn-secondary" disabled={busy} onClick={probar}>Probar</button>}
-          <button className={`btn btn-sm ${activo ? 'btn-secondary' : 'btn-primary'}`} disabled={busy || (!soportaAvisos() && !activo)} onClick={cambiar}>{activo ? 'Desactivar' : 'Activar'}</button>
+          {(activo || soportaAvisos()) && <button className={`btn btn-sm ${activo ? 'btn-secondary' : 'btn-primary'}`} disabled={busy} onClick={cambiar}>{activo ? 'Desactivar' : 'Activar'}</button>}
         </span>
       </div>
       {activo && !breve && <>
@@ -48,13 +47,30 @@ export function Avisos({ breve }) {
   )
 }
 
+/** Aparece cuando la página se abrió dentro de otra app, como Instagram o Facebook. */
+export function AbrirEnNavegador() {
+  const { addToast } = useApp()
+  const enlace = enlaceAlNavegador()
+  return (
+    <div className="ajuste">
+      <span><strong>Ábrela en tu navegador</strong>
+        <small>Estás dentro de otra app, donde no se puede instalar ni recibir avisos. {enlace ? 'Pásala a tu navegador con el botón.' : 'Toca el menú de esta pantalla y elige Abrir en el navegador, o copia la dirección y pégala en Safari.'}</small></span>
+      <span className="ajuste-botones">
+        {enlace && <a className="btn btn-sm btn-primary" href={enlace}>Abrir</a>}
+        <button type="button" className="btn btn-sm btn-secondary" onClick={async () => { const ok = await copiar(window.location.origin); addToast(ok ? 'Dirección copiada.' : `No se pudo copiar. La dirección es ${window.location.host}`, ok ? 'success' : 'error') }}>Copiar dirección</button>
+      </span>
+    </div>
+  )
+}
+
 export function Instalar() {
   const [lista, setLista] = useState(instalable)
   useEffect(() => { const f = () => setLista(instalable()); window.addEventListener('instalable', f); return () => window.removeEventListener('instalable', f) }, [])
+  if (dentroDeOtraApp()) return <AbrirEnNavegador />
   return (
     <div className="ajuste">
       <span><strong>Instalar la app</strong>
-        <small>{instalada() ? 'Ya la estás usando como app.' : lista ? 'Se abre desde su propio icono y funciona sin internet.' : enIphone() ? 'En Safari toca Compartir y luego Agregar a inicio.' : 'Búscala en el menú de tu navegador como Instalar app o Agregar a pantalla de inicio.'}</small></span>
+        <small>{instalada() ? 'Ya la estás usando como app.' : lista ? 'Se abre desde su propio icono y funciona sin internet.' : comoInstalar()}</small></span>
       {lista && !instalada() && <button className="btn btn-sm btn-primary" onClick={() => instalar()}>Instalar</button>}
     </div>
   )

@@ -41,7 +41,8 @@ self.addEventListener('notificationclick', e => {
   e.notification.close()
   const destino = new URL(e.notification.data?.url || '/', self.location.origin).href
   e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async vs => {
-    if (vs[0]) { await vs[0].focus(); return vs[0].navigate(destino) }
+    // Safari y Firefox pueden negarse a mover una ventana abierta
+    if (vs[0]) try { await vs[0].focus(); return await vs[0].navigate(destino) } catch { /* se abre otra */ }
     return self.clients.openWindow(destino)
   }))
 })

@@ -12,7 +12,7 @@ import { preparar } from '../utils/publicados'
  */
 const LLAVE = 'lmx-datos'
 const ESPERA = 1200
-const REINTENTO = 20000
+const REINTENTO = 5000 // se duplica en cada fallo, hasta un minuto: no todos los navegadores avisan cuando vuelve la señal
 
 export const almacenLocal = {
   leer(k) { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } },
@@ -23,10 +23,11 @@ export const almacenLocal = {
 export function crearSync({ onDatos, onEstado }) {
   let uid = null, recordar = false, publicados = []
   let base = null, actual = null, rev = 0, pendiente = false
-  let enviando = null, timer = null, ultimaRevision = 0
+  let enviando = null, timer = null, ultimaRevision = 0, fallos = 0
 
   const juntar = remoto => { const r = combinar(base, actual, remoto); return r.historial ? { ...r, historial: recortar(r.historial) } : r }
   const enDisco = () => { if (recordar) almacenLocal.escribir(LLAVE, { uid, rev, pendiente, publicados, actual, base: pendiente ? base : undefined }) }
+  const reintentar = () => programar(Math.min(60000, REINTENTO * 2 ** fallos++))
   const programar = ms => { clearTimeout(timer); timer = setTimeout(subir, ms) }
 
   async function iniciar(id, guardarEnDispositivo) {
@@ -53,7 +54,7 @@ export function crearSync({ onDatos, onEstado }) {
     publicados = mio.publicados || []
     base = mio.base || actual
     onEstado(r.estado ? 'error' : 'sin-conexion')
-    if (pendiente) programar(REINTENTO)
+    if (pendiente) reintentar()
     return { datos: actual }
   }
 
@@ -79,6 +80,7 @@ export function crearSync({ onDatos, onEstado }) {
       const r = await enviarDatos(enviado, rev)
       if (uid !== id) return
       if (r.estado === 200) {
+        fallos = 0
         base = enviado; rev = r.rev
         pendiente = actual !== enviado
         enDisco()
@@ -91,7 +93,7 @@ export function crearSync({ onDatos, onEstado }) {
         onDatos(actual)
       } else {
         onEstado(r.estado === 0 ? 'sin-conexion' : r.estado === 401 ? 'sesion' : 'error')
-        if (r.estado !== 401) programar(REINTENTO)
+        if (r.estado !== 401) reintentar()
         return
       }
     }
@@ -148,7 +150,7 @@ export function crearSync({ onDatos, onEstado }) {
 
   function detener() {
     clearTimeout(timer)
-    uid = null; base = actual = null; rev = 0; pendiente = false; publicados = []
+    uid = null; base = actual = null; rev = 0; fallos = 0; pendiente = false; publicados = []
   }
 
   return { iniciar, guardar, subir, escuchar, publicados: () => publicados, revisar, hayPendientes: () => pendiente, cerrar() { detener(); almacenLocal.borrar(LLAVE) } }

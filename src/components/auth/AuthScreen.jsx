@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { instalable, instalada, instalar } from '../../utils/instalar'
+import { AbrirEnNavegador } from '../ajustes/Conexiones'
+import { dentroDeOtraApp, instalable, instalada, instalar } from '../../utils/instalar'
 import PwdInput from '../ui/PwdInput'
 import { authLogin, authRecuperar, authRegister, authRestablecer } from '../../api/client'
 import { useApp } from '../../context/AppContext'
@@ -161,7 +162,7 @@ export default function AuthScreen() {
           </form>
         )}
 
-        <InstalarAqui />
+        {dentroDeOtraApp() ? <AbrirEnNavegador /> : <InstalarAqui />}
         <p className="auth-aviso">Proyecto personal de Eme, no afiliado a la Liga MX ni a sus clubes.</p>
       </div>
     </div>

@@ -13,10 +13,12 @@ const enviar = (sub, prefs) => guardarAviso({ sub: sub.toJSON(), ...prefs, tz: I
 export const avisosActivos = async () => soportaAvisos() && Notification.permission === 'granted' && !!(await suscripcion())
 
 export async function activarAvisos(prefs) {
+  // Primero el permiso: Safari y Firefox solo lo piden justo después de tocar el botón
+  const permiso = await Notification.requestPermission()
   const { clave, error } = await claveDeAvisos()
   if (error) return error
   if (!clave) return 'Los avisos todavía no están activados en este sitio.'
-  if (await Notification.requestPermission() !== 'granted') return 'Tu navegador tiene bloqueados los avisos de este sitio. Permítelos en el candado junto a la dirección.'
+  if (permiso !== 'granted') return 'Tu navegador tiene bloqueados los avisos de este sitio. Permítelos en el candado junto a la dirección.'
   const reg = await registro()
   if (!reg) return 'Recarga la página e inténtalo de nuevo.'
   try {

@@ -629,10 +629,11 @@ input[type="date"].form-input-sm, input[type="time"].form-input-sm { padding-rig
 .auth-screen {
   position: fixed; inset: 0; z-index: 1000;
   background: var(--bg);
-  display: flex; align-items: center; justify-content: center;
+  display: flex; overflow-y: auto; /* en pantallas bajas se desplaza; el margen de la tarjeta la centra */
   padding: 24px;
 }
 .auth-card {
+  margin: auto;
   background: var(--card); border: 1px solid var(--border-md);
   border-radius: var(--radius-xl); padding: 36px 32px;
   width: 100%; max-width: 380px;

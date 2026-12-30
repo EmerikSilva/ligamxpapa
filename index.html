@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icono-180.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Liga by Eme">
   <meta name="theme-color" content="#176b41">
   <meta name="description" content="App personal para seguir partidos, resultados y tabla de la temporada. Proyecto independiente, no afiliado a la Liga MX.">
@@ -16,6 +18,8 @@
 </head>
 <body>
   <div id="root"></div>
+  <noscript>Liga MX by Eme necesita JavaScript. Actívalo en los ajustes de tu navegador y recarga la página.</noscript>
+  <script nomodule>document.getElementById('root').innerHTML = '<p style="padding:24px;font:16px sans-serif">Este navegador es muy antiguo para Liga MX by Eme. Actualízalo, o abre la página en Chrome, Edge, Firefox o Safari.</p>'</script>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

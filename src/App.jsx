@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useApp } from './context/AppContext'
 import { MODULOS, moduloDeHash, paramDeHash } from './modules'
 import { actualizarAvisos, preferencias, programarRecordatorio } from './utils/avisos'
@@ -46,7 +46,7 @@ export default function App() {
   useEffect(() => { setWelcomeOpen(!!authUser && esNuevo) }, [authUser?.id, esNuevo])
 
   // Ctrl+K o / abren el buscador, salvo que se esté escribiendo
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!authUser) return
     const tecla = e => {
       const k = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'

@@ -7,6 +7,13 @@ permissions:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { navegador: chrome, instalar: chrome }
+          - { navegador: firefox, instalar: firefox }
+          - { navegador: safari, instalar: webkit }
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -16,5 +23,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npx playwright install chrome
-      - run: npm run test:e2e
+      - run: npx playwright install --with-deps ${{ matrix.instalar }}
+      - run: npx playwright test --project=${{ matrix.navegador }}

@@ -6,7 +6,7 @@ const test = base.extend({
   page: async ({ page }, usar) => {
     const errores = []
     page.on('pageerror', e => errores.push(e.message))
-    page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text()) && errores.push(m.text()))
+    page.on('console', m => m.type() === 'error' && !/Failed to load resource|ERR_|Load failed|Cannot load|due to access control checks|NetworkError/.test(m.text()) && errores.push(m.text()))
     await page.clock.install({ time: new Date('2027-02-16T18:00:00Z') })
     await usar(page)
     expect(errores).toEqual([])
@@ -89,12 +89,13 @@ test('dos dispositivos capturan a la vez y no se pierde nada', async ({ page, br
   await expect.poll(async () => (await leer(request, c)).torneos[0].jornadas[0].partidos.filter(p => p.golesLocal === 4).length, { timeout: 12000 }).toBe(2)
 })
 
-test('sin internet: abre, captura y sube al volver la señal', async ({ page, context, request }) => {
+test('sin internet: abre, captura y sube al volver la señal', async ({ page, context, request, browserName }) => {
   const c = await cuenta(request)
   await entrar(page, c)
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.waitForFunction(() => navigator.serviceWorker.controller)
   await context.setOffline(true)
+  if (browserName === 'chromium') await context.route('**/api/**', r => r.abort()) // tras recargar, Chrome a veces deja pasar peticiones sin conexión
   await page.reload()
   await page.locator('.app').waitFor()
   await ir(page, 'jornadas/1')
@@ -106,8 +107,9 @@ test('sin internet: abre, captura y sube al volver la señal', async ({ page, co
   await page.locator('.app').waitFor()
   for (const m of ['calendario', 'graficas', 'simulador', 'equipos']) await ir(page, m) // módulos que no se habían abierto
   expect((await leer(request, c)).torneos[0].jornadas[0].partidos.some(p => p.golesLocal === 7)).toBe(false)
+  await context.unroute('**/api/**')
   await context.setOffline(false)
-  await expect.poll(async () => (await leer(request, c)).torneos[0].jornadas[0].partidos.some(p => p.golesLocal === 7), { timeout: 12000 }).toBe(true)
+  await expect.poll(async () => (await leer(request, c)).torneos[0].jornadas[0].partidos.some(p => p.golesLocal === 7), { timeout: 16000 }).toBe(true)
 })
 
 test('instalar y avisos: se invita en Inicio, y un aviso se muestra', async ({ page, context, request }) => {
@@ -129,6 +131,32 @@ test('instalar y avisos: se invita en Inicio, y un aviso se muestra', async ({ p
   await expect.poll(() => registro).toBeTruthy()
   await cdp.send('ServiceWorker.deliverPushMessage', { origin: 'http://localhost:5199', registrationId: registro, data: JSON.stringify({ titulo: 'Casa', texto: 'Ana: hola', url: '/#/grupos', id: 'com-1' }) })
   await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(n => [n.title, n.body, n.data.url]))).toEqual([['Casa', 'Ana: hola', '/#/grupos']])
+})
+
+test('dentro de otra app invita a abrir el navegador', async ({ browser }) => {
+  const ver = async userAgent => {
+    const p = await (await browser.newContext({ userAgent })).newPage()
+    await p.goto('/')
+    await p.locator('.auth-submit').waitFor()
+    return p
+  }
+  const ig = await ver('Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0 Mobile Safari/537.36 Instagram 320.0')
+  await expect(ig.getByText('Ábrela en tu navegador')).toBeVisible()
+  await expect(ig.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', /^intent:\/\/localhost:5199\/.*scheme=https/)
+  const fb = await ver('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/440.0]')
+  await expect(fb.getByRole('button', { name: 'Copiar dirección' })).toBeVisible()
+  await expect(fb.getByRole('link', { name: 'Abrir' })).toHaveCount(0)
+  // En una pantalla baja se llega a toda la tarjeta
+  await fb.setViewportSize({ width: 640, height: 320 })
+  const extremos = await fb.locator('.auth-screen').evaluate(e => {
+    const c = e.querySelector('.auth-card'), r = []
+    e.scrollTop = 0; r.push(c.getBoundingClientRect().top >= 0)
+    e.scrollTop = 1e5; r.push(c.getBoundingClientRect().bottom <= innerHeight)
+    return r
+  })
+  expect(extremos).toEqual([true, true])
+  const safari = await ver('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1')
+  await expect(safari.getByText('Ábrela en tu navegador')).toHaveCount(0)
 })
 
 test('salir borra los datos del dispositivo', async ({ page, request }) => {
@@ -312,7 +340,10 @@ test('imágenes para compartir y cara a cara', async ({ page, request }) => {
   if (process.env.FOTOS) await page.locator('.cara').screenshot({ path: `${process.env.FOTOS}/cara.png` })
 })
 
-test('el administrador publica y a los demás les llega', async ({ page, browser, request }) => {
+// Lo publicado llega a todas las cuentas: en su propio servidor no altera las demás pruebas
+test.describe('publicar', () => {
+test.use({ baseURL: 'http://localhost:5198' })
+test('el administrador publica y a los demás les llega', async ({ page, browser, request, baseURL }) => {
   const c = await cuenta(request, { nombre: 'admin', jugadas: 1 })
   const otro = await cuenta(request)
   await entrar(page, c)
@@ -320,11 +351,12 @@ test('el administrador publica y a los demás les llega', async ({ page, browser
   await page.getByRole('button', { name: 'Publicar para todos' }).click()
   await page.getByRole('button', { name: 'Publicar', exact: true }).click()
   await page.getByText('Publicado para todas las cuentas').waitFor()
-  const p2 = await (await browser.newContext()).newPage()
+  const p2 = await (await browser.newContext({ baseURL })).newPage()
   await entrar(p2, otro)
   await expect(p2.locator('.side-torneo-pie')).toContainText('9 de 153')
   await expect(p2.locator('[data-tab=admin]')).toHaveCount(0)
   await request.delete('/api/publicado', { headers: { Authorization: `Bearer ${c.token}` }, data: { id: 't-clausura-2027' } })
+})
 })
 
 test('enlace de contraseña vencido', async ({ page }) => {

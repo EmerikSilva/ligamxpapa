@@ -1,22 +1,25 @@
 import { createHash } from 'crypto'
 import { existsSync, readdirSync, readFileSync } from 'fs'
-import { defineConfig } from 'vite'
+import { defineConfig, transformWithEsbuild } from 'vite'
 import react from '@vitejs/plugin-react'
+import { cssCompatible, NAVEGADORES } from './compat.config.js'
 
 /** Genera sw.js con la lista de archivos de esta compilación, para que la app abra sin internet. */
 function serviceWorker() {
   return {
     name: 'service-worker',
     apply: 'build',
-    generateBundle(_, bundle) {
+    async generateBundle(_, bundle) {
       const publicos = readdirSync('public').filter(f => !/^(google|captura)/.test(f)).map(f => `/${f}`)
       const archivos = ['/index.html', ...Object.keys(bundle).filter(f => f !== 'index.html').map(f => `/${f}`), ...publicos]
       const huella = createHash('sha256').update(JSON.stringify(archivos))
       publicos.forEach(f => huella.update(readFileSync(`public${f}`)))
       huella.update(readFileSync('index.html'))
+      const { code } = await transformWithEsbuild(readFileSync('src/sw.js', 'utf8'), 'sw.js', { target: NAVEGADORES })
+      huella.update(code)
       this.emitFile({
         type: 'asset', fileName: 'sw.js',
-        source: readFileSync('src/sw.js', 'utf8').replace('__VERSION__', huella.digest('hex').slice(0, 12)).replace('__ARCHIVOS__', JSON.stringify(archivos)),
+        source: code.replace('__VERSION__', huella.digest('hex').slice(0, 12)).replace('__ARCHIVOS__', JSON.stringify(archivos)),
       })
     },
   }
@@ -50,7 +53,9 @@ function apiLocal() {
 
 export default defineConfig({
   plugins: [react(), serviceWorker(), apiLocal()],
+  css: { postcss: { plugins: [cssCompatible] } },
   build: {
+    target: NAVEGADORES,
     sourcemap: false,
     minify: 'esbuild',
     cssMinify: true,

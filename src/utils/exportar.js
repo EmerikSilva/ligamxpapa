@@ -1,12 +1,8 @@
 import { getTeamById } from '../data/teams'
 import { crearICS } from './ics'
+import { descargarArchivo } from './compartir'
 
-function descargar(nombre, contenido, tipo) {
-  const url = URL.createObjectURL(new Blob([contenido], { type: tipo }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: nombre })
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
+const descargar = (nombre, contenido, tipo) => descargarArchivo(new Blob([contenido], { type: tipo }), nombre)
 
 export function descargarRespaldo(data) {
   descargar(`liga-mx-respaldo-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data, null, 2), 'application/json')

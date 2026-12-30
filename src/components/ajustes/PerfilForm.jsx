@@ -6,11 +6,16 @@ import { useApp } from '../../context/AppContext'
 
 /** Recorta y reduce la foto a 256 px para que la cuenta cargue rápido. */
 async function reducir(file) {
-  const img = await createImageBitmap(file)
+  const img = new Image()
+  const url = URL.createObjectURL(file)
+  try {
+    await new Promise((bien, mal) => { img.onload = bien; img.onerror = mal; img.src = url })
+  } finally { URL.revokeObjectURL(url) }
   const lado = Math.min(img.width, img.height)
   const c = Object.assign(document.createElement('canvas'), { width: 256, height: 256 })
   c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256)
-  return c.toDataURL('image/webp', 0.85)
+  const webp = c.toDataURL('image/webp', 0.85)
+  return webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.85) // Safari no crea webp
 }
 
 export default function PerfilForm() {

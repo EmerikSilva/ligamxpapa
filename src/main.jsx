@@ -1,3 +1,4 @@
+import './utils/compat'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../css/temas.css'

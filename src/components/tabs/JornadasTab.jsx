@@ -212,7 +212,6 @@ export default function JornadasTab({ isActive }) {
 
       {jornadas.length === 0 && (
         <div className="empty-state visible" id="empty-jornadas">
-          <div className="empty-icon">📅</div>
           <p className="empty-title">Sin jornadas registradas</p>
           <p className="empty-sub">Crea la primera jornada para comenzar a registrar los partidos.</p>
           <button className="btn btn-primary"

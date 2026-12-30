@@ -1,0 +1,71 @@
+/* ── Estructura: menú lateral + contenido ───────────────── */
+.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.main { max-width: 1160px; margin: 0 auto; padding: 32px 32px 72px; }
+button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sidebar {
+  --t: var(--side-text, var(--text)); --t2: var(--side-text-md, var(--text-md)); --b: var(--side-borde, var(--border));
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column;
+  background: var(--side); border-right: 1px solid var(--b); color: var(--t);
+}
+.side-marca { display: flex; align-items: center; gap: 10px; padding: 20px 18px 16px; font-size: 1.05rem; font-weight: 700; }
+.side-marca img { width: 32px; height: 32px; padding: 3px; object-fit: contain; background: #fff; border-radius: var(--radius); }
+.side-torneo { padding: 0 14px 16px; border-bottom: 1px solid var(--b); }
+.side-torneo label { display: block; margin: 0 4px 5px; font-size: .75rem; color: var(--t2); }
+.side-torneo-pie { display: flex; justify-content: space-between; gap: 8px; margin: 7px 4px 0; font-size: .75rem; color: var(--t2); }
+.side-torneo-pie button { font-size: .75rem; font-weight: 600; color: var(--t); text-decoration: underline; text-underline-offset: 3px; }
+.side-nav { flex: 1; padding: 14px 10px; }
+.side-grupo + .side-grupo { margin-top: 18px; }
+.side-grupo-titulo { display: block; padding: 0 8px 5px; font-size: .74rem; color: var(--t2); }
+.side-item { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 8px; margin-bottom: 1px; font-size: .88rem; font-weight: 500; color: var(--t2); text-align: left; border-radius: var(--radius); }
+.side-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+.side-item:hover { color: var(--t); background: color-mix(in srgb, var(--t) 6%, transparent); }
+.side-item.activo { font-weight: 600; color: var(--side-text, var(--accent)); background: var(--side-activo, var(--accent-dim)); }
+.side-usuario { display: flex; align-items: center; gap: 6px; padding: 12px 12px; border-top: 1px solid var(--b); }
+.side-perfil { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; padding: 4px; color: var(--t); text-align: left; border-radius: var(--radius); }
+.side-perfil > span:last-child { min-width: 0; }
+.side-perfil strong { display: block; overflow: hidden; font-size: .82rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.side-perfil small { font-size: .74rem; color: var(--t2); }
+.side-salir { padding: 7px 8px; font-size: .78rem; color: var(--t2); border-radius: var(--radius); }
+.side-perfil:hover, .side-salir:hover { color: var(--t); background: color-mix(in srgb, var(--t) 6%, transparent); }
+
+.avatar { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex-shrink: 0; font-size: .74rem; font-weight: 600; color: #fff; object-fit: cover; border-radius: 50%; }
+.avatar-lg { width: 64px; height: 64px; font-size: 1.3rem; }
+
+.barra-movil, .sidebar-fondo { display: none; }
+
+/* ── Módulos ────────────────────────────────────────────── */
+.section-title { font-size: 1.4rem; font-weight: 700; color: var(--text); }
+.modulo-intro { max-width: 62ch; margin-bottom: 18px; font-size: .88rem; line-height: 1.55; color: var(--text-md); }
+.modulo-subtitulo { margin: 32px 0 8px; font-size: 1rem; }
+.modulo-estado { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 28px 0; font-size: .9rem; color: var(--text-md); }
+
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.tema { position: relative; padding: 10px; color: var(--text); text-align: left; background: var(--card); border: 1px solid var(--border-md); border-radius: var(--radius-lg); }
+.tema:hover { border-color: var(--border-lg); }
+.tema.activo { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tema-muestra { display: grid; grid-template-columns: 30% 1fr; height: 112px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); }
+.tema-side { display: flex; flex-direction: column; gap: 7px; padding: 12px 8px; background: var(--side); border-right: 1px solid var(--border); }
+.tema-side i { height: 6px; background: var(--side-text-md, var(--border-lg)); border-radius: 3px; opacity: .6; }
+.tema-side i:first-child { background: var(--side-text, var(--accent)); opacity: 1; }
+.tema-cuerpo { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.tema-cuerpo b { width: 45%; height: 8px; margin-bottom: 3px; background: var(--accent); border-radius: 3px; }
+.tema-cuerpo em { height: 17px; background: var(--card); border: 1px solid var(--border-md); border-radius: 3px; }
+.tema-texto { display: block; padding: 10px 2px 2px; }
+.tema-texto strong { display: block; font-size: .9rem; }
+.tema-texto small { font-size: .78rem; color: var(--text-md); }
+.tema-uso { position: absolute; right: 12px; bottom: 32px; font-size: .75rem; font-weight: 600; color: var(--accent); }
+.cal-leyenda small { margin-left: auto; font-size: inherit; }
+
+/* ── Móvil: el menú izquierdo se abre como panel ────────── */
+@media (max-width: 900px) {
+  .app { display: block; }
+  .main { padding: 18px 16px 64px; }
+  .sidebar { position: fixed; z-index: 150; left: 0; width: min(280px, 84vw); height: 100dvh; visibility: hidden; transform: translateX(-100%); transition: transform .2s var(--ease), visibility .2s; }
+  .sidebar.abierto { visibility: visible; transform: none; box-shadow: var(--shadow-lg); }
+  .sidebar-fondo { display: block; position: fixed; inset: 0; z-index: 140; background: rgba(0,0,0,.4); }
+  .barra-movil { display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 90; padding: 10px 16px; font-size: .92rem; font-weight: 600; background: var(--card); border-bottom: 1px solid var(--border); }
+  .cal-leyenda small { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

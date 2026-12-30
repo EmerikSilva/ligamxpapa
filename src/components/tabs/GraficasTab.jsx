@@ -23,21 +23,27 @@ const liguillaZonePlugin = {
     const y8 = scales.y.getPixelForValue(8.5)
     const yTop = Math.min(y1, y8), yBot = Math.max(y1, y8)
     ctx.save()
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.08)'
+    ctx.fillStyle = 'rgba(110, 150, 130, 0.12)'
     ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yBot - yTop)
     ctx.restore()
   },
 }
 ChartJS.register(liguillaZonePlugin)
 
-const CHART_OPTIONS = {
+// Chart.js no entiende variables CSS: se leen del tema activo
+function opcionesGrafica() {
+  const css = getComputedStyle(document.documentElement)
+  const v = n => css.getPropertyValue(n).trim()
+  return {
   responsive: true,
   maintainAspectRatio: false,
   scales: {
     y: {
       reverse: true, min: 0.5, max: 18.5,
+      // Una marca por posición; con min 0.5 Chart.js las pondría en 0.5, 1.5…
+      afterBuildTicks: eje => { eje.ticks = Array.from({ length: 18 }, (_, i) => ({ value: i + 1 })) },
       ticks: {
-        stepSize: 1, color: '#7da88a', font: { size: 11 },
+        stepSize: 1, color: v('--text-md'), font: { size: 11 },
         callback: v => {
           if (!Number.isInteger(v)) return null
           if (v === 1) return '1° '
@@ -45,30 +51,30 @@ const CHART_OPTIONS = {
           return `${v}`
         },
       },
-      grid:   { color: 'rgba(255,255,255,0.05)' },
-      border: { color: 'rgba(255,255,255,0.08)' },
+      grid:   { color: v('--border') },
+      border: { color: v('--border-md') },
     },
     x: {
-      ticks:  { color: '#7da88a', font: { size: 11 } },
-      grid:   { color: 'rgba(255,255,255,0.05)' },
-      border: { color: 'rgba(255,255,255,0.08)' },
+      ticks:  { color: v('--text-md'), font: { size: 11 } },
+      grid:   { color: v('--border') },
+      border: { color: v('--border-md') },
     },
   },
   plugins: {
     legend: { display: false },
     tooltip: {
-      backgroundColor: '#0c1913',
-      borderColor: 'rgba(255,255,255,0.15)',
+      backgroundColor: v('--card'),
+      borderColor: v('--border-md'),
       borderWidth: 1,
-      titleColor: '#ddeee1',
-      bodyColor:  '#7da88a',
+      titleColor: v('--text'),
+      bodyColor:  v('--text-md'),
       padding: 14,
       itemSort: (a, b) => a.parsed.y - b.parsed.y,
       callbacks: {
         title: items => items[0]?.label || '',
         label: ctx => {
           const pos = ctx.parsed.y
-          const zone = pos <= 8 ? ' ✦' : ''
+          const zone = pos <= 8 ? ' (Liguilla)' : ''
           return `  ${pos}°  ${ctx.dataset.label}${zone}`
         },
       },
@@ -76,6 +82,7 @@ const CHART_OPTIONS = {
   },
   interaction: { mode: 'index', intersect: false },
   animation: { duration: 250 },
+  }
 }
 
 function TeamChip({ team, active, onToggle }) {
@@ -94,7 +101,7 @@ function TeamChip({ team, active, onToggle }) {
 }
 
 export default function GraficasTab({ isActive }) {
-  const { currentTorneo } = useApp()
+  const { currentTorneo, tema } = useApp()
   const [visible, setVisible] = useState(() => new Set(LIGA_MX_TEAMS.map(t => t.id)))
 
   const { labels, datasets } = useMemo(() => {
@@ -169,7 +176,8 @@ export default function GraficasTab({ isActive }) {
             <Line
               id="grafica-canvas"
               data={{ labels, datasets }}
-              options={CHART_OPTIONS}
+              key={tema}
+              options={opcionesGrafica()}
               updateMode="none"
             />
           </div>

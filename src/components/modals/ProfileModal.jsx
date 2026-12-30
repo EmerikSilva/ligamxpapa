@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Modal from '../ui/Modal'
 import PwdInput from '../ui/PwdInput'
-import { AvatarImg } from '../layout/Header'
+import Avatar from '../ui/Avatar'
 import { authUpdate } from '../../api/client'
 import { useApp } from '../../context/AppContext'
 
@@ -64,7 +64,7 @@ export default function ProfileModal({ isOpen, onClose }) {
       <div className="modal-body">
         <div className="profile-avatar-section">
           <div className="profile-avatar-preview">
-            <AvatarImg user={previewUser} large />
+            <Avatar user={previewUser} large />
           </div>
           <div className="profile-avatar-actions">
             <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleFile} />

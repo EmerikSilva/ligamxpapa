@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import Modal from '../ui/Modal'
 import { getTeamById } from '../../data/teams'
 import { getAgg, computeWinner } from '../../utils/liguilla'
-import { fmtDate } from '../../utils/datetime'
+import { aCentro, aLocal } from '../../utils/datetime'
 import { useApp } from '../../context/AppContext'
 
 const ICO_STADIUM  = <svg viewBox="0 0 20 20" fill="currentColor" style={{ width: 13, height: 13 }}><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg>
@@ -58,11 +58,13 @@ export default function LiguillaModal({ isOpen, round, matchId, onClose, onSaved
     setVueltaAway(match.vueltaAway != null ? String(match.vueltaAway) : '')
     setVueltaHome(match.vueltaHome != null ? String(match.vueltaHome) : '')
     setIdaEstadio(match.idaEstadio       || (away?.extraStadiums ? away.extraStadiums[0] : away?.stadium || ''))
-    setIdaFecha(match.idaFecha     || '')
-    setIdaHora(match.idaHora       || '')
+    const ida = aLocal(match.idaFecha, match.idaHora)
+    setIdaFecha(ida.fecha)
+    setIdaHora(ida.hora)
     setVueltaEstadio(match.vueltaEstadio || (home?.extraStadiums ? home.extraStadiums[0] : home?.stadium || ''))
-    setVueltaFecha(match.vueltaFecha     || '')
-    setVueltaHora(match.vueltaHora       || '')
+    const vuelta = aLocal(match.vueltaFecha, match.vueltaHora)
+    setVueltaFecha(vuelta.fecha)
+    setVueltaHora(vuelta.hora)
     setManualWinner(match.winnerId || '')
   }, [match, isOpen])
 
@@ -74,13 +76,15 @@ export default function LiguillaModal({ isOpen, round, matchId, onClose, onSaved
   })()
 
   function handleSave() {
+    const ida = aCentro(idaFecha, idaHora)
+    const vuelta = aCentro(vueltaFecha, vueltaHora)
     onSaved(round, matchId, {
       idaHome:    idaHome    !== '' ? Number(idaHome)    : null,
       idaAway:    idaAway    !== '' ? Number(idaAway)    : null,
       vueltaHome: vueltaHome !== '' ? Number(vueltaHome) : null,
       vueltaAway: vueltaAway !== '' ? Number(vueltaAway) : null,
-      idaEstadio, idaFecha, idaHora,
-      vueltaEstadio, vueltaFecha, vueltaHora,
+      idaEstadio, idaFecha: ida.fecha, idaHora: ida.hora,
+      vueltaEstadio, vueltaFecha: vuelta.fecha, vueltaHora: vuelta.hora,
       manualWinner: !!manualWinner,
       winnerId: manualWinner || null,
     })
@@ -198,7 +202,7 @@ export default function LiguillaModal({ isOpen, round, matchId, onClose, onSaved
 
           <div className="winner-select-group form-group" style={{ marginTop: 10 }}>
             <div className="winner-select-label">
-              ⚡ Ganador manual (en caso de empate global el mejor sembrado avanza automáticamente)
+              Ganador manual (en caso de empate global el mejor sembrado avanza automáticamente)
             </div>
             <select className="form-input" value={manualWinner} onChange={e => setManualWinner(e.target.value)}>
               <option value="">— Automático —</option>

@@ -1,78 +1,73 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from './context/AppContext'
+import { MODULOS, moduloDeHash } from './modules'
 
 import AuthScreen      from './components/auth/AuthScreen'
-import Header          from './components/layout/Header'
-import Nav             from './components/layout/Nav'
+import Sidebar         from './components/layout/Sidebar'
+import Modulo          from './components/layout/Modulo'
 import ToastContainer  from './components/ui/Toast'
 import ConfirmDialog   from './components/ui/ConfirmDialog'
-
-import TablaTab        from './components/tabs/TablaTab'
-import JornadasTab     from './components/tabs/JornadasTab'
-import CalendarioTab   from './components/tabs/CalendarioTab'
-import LiguillaTab     from './components/tabs/LiguillaTab'
-import GraficasTab     from './components/tabs/GraficasTab'
-
 import TorneosModal    from './components/modals/TorneosModal'
 import ProfileModal    from './components/modals/ProfileModal'
 import WelcomeModal    from './components/modals/WelcomeModal'
 import Tour            from './components/tour/Tour'
 
 export default function App() {
-  const { authUser, currentTorneo, toasts, confirmState, resolveConfirm } = useApp()
+  const { authUser, esNuevo, toasts, confirmState, resolveConfirm } = useApp()
 
-  const [tab,         setTab]         = useState('tabla')
+  const [activo,      setActivo]      = useState(moduloDeHash)
+  const [visitados,   setVisitados]   = useState(() => new Set([moduloDeHash()]))
+  const [menuAbierto, setMenuAbierto] = useState(false)
   const [torneosOpen, setTorneosOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [tourActive,  setTourActive]  = useState(false)
   const [tourStep,    setTourStep]    = useState(0)
 
-  // Show welcome modal on first login when no torneos exist
   useEffect(() => {
-    if (authUser && currentTorneo === null) {
-      setWelcomeOpen(true)
+    const alCambiar = () => {
+      const id = moduloDeHash()
+      setActivo(id)
+      setVisitados(prev => (prev.has(id) ? prev : new Set(prev).add(id)))
+      window.scrollTo(0, 0)
     }
-  }, [authUser])
+    window.addEventListener('hashchange', alCambiar)
+    return () => window.removeEventListener('hashchange', alCambiar)
+  }, [])
 
-  const { totalJornadas, totalJugados } = useMemo(() => {
-    const jornadas = currentTorneo?.jornadas || []
-    const jugados  = jornadas.reduce((n, j) => n + (j.partidos || []).filter(p => p.jugado).length, 0)
-    return { totalJornadas: jornadas.length, totalJugados: jugados }
-  }, [currentTorneo])
+  useEffect(() => { setWelcomeOpen(!!authUser && esNuevo) }, [authUser?.id, esNuevo])
 
-  if (!authUser) return <AuthScreen />
+  if (!authUser) return <><AuthScreen /><ToastContainer toasts={toasts} /></>
 
-  function startTour() {
-    setWelcomeOpen(false)
-    setTourStep(0)
-    setTourActive(true)
-  }
-
-  function endTour() {
-    setTourActive(false)
+  function ir(id) {
+    window.location.hash = `/${id}`
+    setMenuAbierto(false)
   }
 
   return (
-    <>
-      <Header
-        onOpenTorneos={() => setTorneosOpen(true)}
-        onOpenProfile={() => setProfileOpen(true)}
-        totalJornadas={totalJornadas}
-        totalJugados={totalJugados}
+    <div className="app">
+      <Sidebar
+        activo={activo}
+        abierto={menuAbierto}
+        onCerrar={() => setMenuAbierto(false)}
+        onIr={ir}
+        onOpenTorneos={() => { setMenuAbierto(false); setTorneosOpen(true) }}
+        onOpenProfile={() => { setMenuAbierto(false); setProfileOpen(true) }}
       />
 
-      <Nav activeTab={tab} onTabChange={setTab} />
-
-      <main className="main">
-        <div className="container">
-          <TablaTab    isActive={tab === 'tabla'} />
-          <JornadasTab isActive={tab === 'jornadas'} />
-          <CalendarioTab isActive={tab === 'calendario'} />
-          <LiguillaTab isActive={tab === 'liguilla'} />
-          <GraficasTab isActive={tab === 'graficas'} />
+      <div className="app-contenido">
+        <div className="barra-movil">
+          <button className="btn btn-sm btn-secondary" aria-expanded={menuAbierto} aria-controls="sidebar" onClick={() => setMenuAbierto(true)}>Menú</button>
+          <span>{MODULOS.find(m => m.id === activo).nombre}</span>
         </div>
-      </main>
+        <main className="main">
+          {MODULOS.filter(m => visitados.has(m.id)).map(({ id, nombre, Componente }) => (
+            <Modulo key={id} nombre={nombre} activo={id === activo}>
+              <Componente isActive={id === activo} />
+            </Modulo>
+          ))}
+        </main>
+      </div>
 
       <TorneosModal isOpen={torneosOpen} onClose={() => setTorneosOpen(false)} />
       <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
@@ -80,7 +75,7 @@ export default function App() {
       <WelcomeModal
         isOpen={welcomeOpen}
         onClose={() => setWelcomeOpen(false)}
-        onTour={startTour}
+        onTour={() => { setWelcomeOpen(false); setTourStep(0); setTourActive(true) }}
       />
 
       <Tour
@@ -88,8 +83,9 @@ export default function App() {
         step={tourStep}
         onNext={() => setTourStep(s => s + 1)}
         onPrev={() => setTourStep(s => s - 1)}
-        onEnd={endTour}
-        onTabChange={setTab}
+        onEnd={() => { setTourActive(false); setMenuAbierto(false) }}
+        onTabChange={id => { window.location.hash = `/${id}` }}
+        onMenu={setMenuAbierto}
       />
 
       <ToastContainer toasts={toasts} />
@@ -104,6 +100,6 @@ export default function App() {
           onCancel={() => resolveConfirm(false)}
         />
       )}
-    </>
+    </div>
   )
 }

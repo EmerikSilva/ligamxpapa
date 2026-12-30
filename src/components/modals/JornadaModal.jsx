@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import Modal from '../ui/Modal'
 import { LIGA_MX_TEAMS_ALPHA, getTeamById } from '../../data/teams'
+import { aCentro } from '../../utils/datetime'
 import { useApp } from '../../context/AppContext'
 
 const EMPTY_ROW = () => ({ localId: '', visitanteId: '', estadio: '', fecha: '', hora: '' })
@@ -106,7 +107,7 @@ export default function JornadaModal({ isOpen, mode, jornadaId, onClose, onSave 
     const partidos = validRows.map(r => {
       const team = getTeamById(r.localId)
       const estadio = r.estadio || (team?.extraStadiums ? team.extraStadiums[0] : team?.stadium) || ''
-      return { id: np++, localId: r.localId, visitanteId: r.visitanteId, estadio, fecha: r.fecha || '', hora: r.hora || '', golesLocal: null, golesVisitante: null, jugado: false }
+      return { id: np++, localId: r.localId, visitanteId: r.visitanteId, estadio, ...aCentro(r.fecha, r.hora), golesLocal: null, golesVisitante: null, jugado: false }
     })
 
     onSave({ mode, jornadaId, num, partidos, newNp: np })

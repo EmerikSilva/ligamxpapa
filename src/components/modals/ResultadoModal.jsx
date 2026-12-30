@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import Modal from '../ui/Modal'
 import { getTeamById } from '../../data/teams'
-import { fmtDate, sortKey } from '../../utils/datetime'
+import { aCentro, aLocal, sortKey } from '../../utils/datetime'
 import { useApp } from '../../context/AppContext'
 
 const ICO_STADIUM = <svg viewBox="0 0 20 20" fill="currentColor" style={{ width: 13, height: 13 }}><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg>
@@ -41,8 +41,9 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
     setScoreV(partido.golesVisitante != null ? String(partido.golesVisitante) : '')
     setJugado(partido.jugado || false)
     setEstadio(partido.estadio || local?.stadium || '')
-    setFecha(partido.fecha || '')
-    setHora(partido.hora || '')
+    const l = aLocal(partido.fecha, partido.hora)
+    setFecha(l.fecha)
+    setHora(l.hora)
   }, [partido, isOpen])
 
   useEffect(() => {
@@ -62,15 +63,16 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
     if (jugado && (scoreL === '' || scoreV === '')) {
       addToast('Ingresa el marcador para marcar como jugado.', 'error'); return
     }
+    const centro = aCentro(fecha, hora)
     const update = {
       jugado,
       golesLocal:      jugado && scoreL !== '' ? Number(scoreL) : null,
       golesVisitante:  jugado && scoreV !== '' ? Number(scoreV) : null,
       estadio: estadio || '',
-      fecha:   fecha   || '',
-      hora:    hora    || '',
+      fecha:   centro.fecha,
+      hora:    centro.hora,
       // La hora local oficial deja de valer si se reprograma el partido
-      horaLocal: hora === partido.hora && fecha === partido.fecha ? (partido.horaLocal || '') : '',
+      horaLocal: centro.hora === partido.hora && centro.fecha === partido.fecha ? (partido.horaLocal || '') : '',
     }
     onSaved(jornadaId, partidoId, update)
     onClose()

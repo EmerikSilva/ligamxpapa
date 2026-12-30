@@ -16,7 +16,7 @@ export default function TablaTab({ isActive }) {
         <h2 className="section-title">Tabla de Posiciones</h2>
         <div className="legend">
           <div className="legend-item">
-            <span className="legend-dot" style={{ background: '#10b981' }} />
+            <span className="legend-dot" style={{ background: 'var(--accent)' }} />
             <span>Liguilla (1–8)</span>
           </div>
         </div>

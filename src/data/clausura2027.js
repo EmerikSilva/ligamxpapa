@@ -8,7 +8,10 @@ import { initialLiguilla } from '../utils/liguilla.js'
  */
 export const CLAUSURA_2027_ID = 't-clausura-2027'
 const SEMILLA = 'clausura-2027'
+const SEMILLA_ACTIVO = 'clausura-2027-activo'
 const NOMBRE = 'Clausura 2027'
+
+export const esClausura2027 = t => t.id === CLAUSURA_2027_ID || /^\s*clausura\s+2027\s*$/i.test(t.nombre || '')
 
 const ESTADIOS = {
   mazatlan: 'Estadio Banorte', america: 'Estadio Banorte', cruzazul: 'Estadio Banorte',
@@ -271,10 +274,25 @@ function completarTorneo(base) {
  * La marca en `semillas` evita que reaparezca si el usuario lo elimina.
  */
 export function agregarClausura2027(data) {
+  return activar(agregar(data))
+}
+
+/** Lo pone como torneo activo una sola vez; después se respeta lo que elija el usuario. */
+function activar(data) {
+  if (data.semillas?.includes(SEMILLA_ACTIVO)) return data
+  const torneo = data.torneos.find(esClausura2027)
+  return {
+    ...data,
+    semillas: [...(data.semillas || []), SEMILLA_ACTIVO],
+    torneoActualId: torneo ? torneo.id : data.torneoActualId,
+  }
+}
+
+function agregar(data) {
   if (data.semillas?.includes(SEMILLA)) return data
   const semillas = [...(data.semillas || []), SEMILLA]
   const torneos = data.torneos || []
-  const propio = torneos.find(t => t.id === CLAUSURA_2027_ID || /^\s*clausura\s+2027\s*$/i.test(t.nombre || ''))
+  const propio = torneos.find(esClausura2027)
   if (propio) {
     return { ...data, semillas, torneos: torneos.map(t => (t === propio ? completarTorneo(t) : t)) }
   }
@@ -285,7 +303,5 @@ export function agregarClausura2027(data) {
   return {
     ...data, semillas,
     torneos: [...torneos, nuevo],
-    // Sin torneos previos queda activo; si ya había, se respeta el que estaba en uso.
-    torneoActualId: data.torneoActualId || torneos[0]?.id || nuevo.id,
   }
 }

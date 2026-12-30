@@ -1,0 +1,66 @@
+/* ── Temas ──────────────────────────────────────────────────
+   Para agregar uno: copia un bloque, cambia los colores y
+   regístralo en src/data/temas.js. */
+:root, [data-tema="cancha"] {
+  color-scheme: light;
+  --bg: #f3f5f4; --surface: #f7f9f8; --card: #ffffff; --card-hover: #f1f4f2; --side: #ffffff;
+  --border: #e1e6e3; --border-md: #cfd7d2; --border-lg: #aab6af;
+  --text: #1c2420; --text-md: #4b5a52; --text-sm: #617068;
+  --accent: #22694a; --on-accent: #ffffff;
+  --ok: #22694a; --gold: #855a00; --red: #b3362f; --blue: #2c5f9e; --orange: #a34a17; --concacaf: #2c5f9e;
+}
+[data-tema="cielo"] {
+  color-scheme: light;
+  --bg: #f1f4f8; --surface: #f6f8fb; --card: #ffffff; --card-hover: #eff3f8; --side: #21344d;
+  --side-text: #ffffff; --side-text-md: #c0cddd; --side-borde: #35496465; --side-activo: #33496a;
+  --border: #dfe5ed; --border-md: #cad3df; --border-lg: #a3b1c2;
+  --text: #1b2533; --text-md: #4a5a6e; --text-sm: #5f6f83;
+  --accent: #2a5a91; --on-accent: #ffffff;
+  --ok: #27704c; --gold: #855a00; --red: #b3362f; --blue: #2a5a91; --orange: #a34a17; --concacaf: #6a4a94;
+}
+[data-tema="vino"] {
+  color-scheme: light;
+  --bg: #f5f3f4; --surface: #f9f7f8; --card: #ffffff; --card-hover: #f5f1f2; --side: #ffffff;
+  --border: #e8e2e4; --border-md: #d8ced1; --border-lg: #b9aaaf;
+  --text: #2a2023; --text-md: #5f5055; --text-sm: #74646a;
+  --accent: #873147; --on-accent: #ffffff;
+  --ok: #27704c; --gold: #855a00; --red: #b3362f; --blue: #2c5f9e; --orange: #a34a17; --concacaf: #2c5f9e;
+}
+[data-tema="grafito"] {
+  color-scheme: dark;
+  --bg: #1a1c1f; --surface: #1f2225; --card: #24272b; --card-hover: #2b2f34; --side: #1f2225;
+  --border: #33373c; --border-md: #42474d; --border-lg: #5c636b;
+  --text: #e6e8ea; --text-md: #b3b9bf; --text-sm: #979ea6;
+  --accent: #a9c0d6; --on-accent: #1a1c1f;
+  --ok: #86bd9c; --gold: #d6b56c; --red: #e08a83; --blue: #8db4dd; --orange: #dba077; --concacaf: #b9a9dc;
+}
+[data-tema="marino"] {
+  color-scheme: dark;
+  --bg: #131b28; --surface: #182231; --card: #1d2838; --card-hover: #243144; --side: #182231;
+  --border: #2c3a4e; --border-md: #3a4a61; --border-lg: #566981;
+  --text: #e4eaf2; --text-md: #b0bdce; --text-sm: #93a3b7;
+  --accent: #8fb4e0; --on-accent: #131b28;
+  --ok: #84bfa0; --gold: #d8b870; --red: #e38d88; --blue: #8fb4e0; --orange: #dda37c; --concacaf: #bda9e0;
+}
+[data-tema="bosque"] {
+  color-scheme: dark;
+  --bg: #171e1a; --surface: #1c2520; --card: #222c26; --card-hover: #2a352e; --side: #1c2520;
+  --border: #323f37; --border-md: #415047; --border-lg: #5d6f64;
+  --text: #e5ebe7; --text-md: #b3c0b8; --text-sm: #97a69d;
+  --accent: #93bfa4; --on-accent: #171e1a;
+  --ok: #93bfa4; --gold: #d6b873; --red: #df8d84; --blue: #8fb3d6; --orange: #d9a27c; --concacaf: #8fb3d6;
+}
+
+/* Derivados: se recalculan dentro de cada tema */
+:root, [data-tema] {
+  --accent-dim: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ok-dim: color-mix(in srgb, var(--ok) 13%, transparent);
+  --gold-dim: color-mix(in srgb, var(--gold) 13%, transparent);
+  --red-dim: color-mix(in srgb, var(--red) 12%, transparent);
+  --blue-dim: color-mix(in srgb, var(--blue) 12%, transparent);
+  --tenue: color-mix(in srgb, var(--text) 4%, transparent);
+  --radius-sm: 4px; --radius: 6px; --radius-lg: 8px; --radius-xl: 10px;
+  --shadow: 0 2px 10px rgba(0,0,0,.12);
+  --shadow-lg: 0 10px 36px rgba(0,0,0,.22);
+  --ease: cubic-bezier(.4,0,.2,1);
+}

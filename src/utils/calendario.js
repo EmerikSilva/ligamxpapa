@@ -1,3 +1,5 @@
+import { aLocal } from './datetime'
+
 /* Fechas como 'YYYY-MM-DD'; los cálculos van en UTC para no depender de la zona horaria. */
 const aDate = f => new Date(`${f}T12:00:00Z`)
 const aTexto = d => d.toISOString().slice(0, 10)
@@ -42,6 +44,21 @@ export function fmt(f, opciones) {
 
 const jugadoPrimero = (a, b) => (a.hora || '99').localeCompare(b.hora || '99')
 
+/** Partido con fecha y hora en la zona del navegador; conserva la hora de la sede si se conoce. */
+const enZonaLocal = (p, horaSede) => ({ ...p, ...aLocal(p.fecha, p.hora), horaSede })
+
+// Sedes de Concacaf fuera de la hora del centro de México
+const ZONAS_SEDE = [[/Calgary/, 'America/Edmonton'], [/Ottawa|Hamilton/, 'America/Toronto'], [/Kingston/, 'America/Jamaica']]
+
+function horaEnSede({ fecha, hora, estadio }) {
+  if (!estadio || !hora) return ''
+  const zona = ZONAS_SEDE.find(([sede]) => sede.test(estadio))?.[1]
+  if (!zona) return hora
+  return new Date(`${fecha}T${hora}:00-06:00`).toLocaleTimeString('es-MX', { timeZone: zona, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+}
+
+export const partidosConcacaf = torneo => (torneo?.concacaf || []).map(p => enZonaLocal(p, horaEnSede(p)))
+
 /**
  * Junta partidos de liga, partidos de Concacaf y eventos en un mapa por día.
  * filtro: 'todo' | 'liga' | 'concacaf' | 'seleccion'; equipo: id o ''.
@@ -53,13 +70,14 @@ export function agruparPorDia(torneo, filtro, equipo) {
   if (filtro === 'todo' || filtro === 'liga') {
     ;(torneo?.jornadas || []).forEach(j => j.partidos.forEach(p => {
       if (!p.fecha || (equipo && p.localId !== equipo && p.visitanteId !== equipo)) return
-      const d = dia(p.fecha)
-      d.liga.push({ ...p, jornadaId: j.id, numero: j.numero })
+      const x = enZonaLocal(p, p.horaLocal || p.hora)
+      const d = dia(x.fecha)
+      d.liga.push({ ...x, jornadaId: j.id, numero: j.numero })
       if (!d.jornadas.includes(j.numero)) d.jornadas.push(j.numero)
     }))
   }
   if (filtro === 'todo' || filtro === 'concacaf') {
-    ;(torneo?.concacaf || []).forEach(p => {
+    partidosConcacaf(torneo).forEach(p => {
       if (equipo && !p.equipos.includes(equipo)) return
       dia(p.fecha).concacaf.push(p)
     })

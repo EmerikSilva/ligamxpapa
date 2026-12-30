@@ -43,7 +43,7 @@ function MatchCard({ match, onEdit }) {
             <span className="b-score-sep">·</span>
             <div className="b-score-block">
               <span className="b-score-lbl">Agg</span>
-              <span className="b-score-val" style={{ color: isWinner ? 'var(--green)' : '' }}>{aggVal}</span>
+              <span className="b-score-val" style={{ color: isWinner ? 'var(--ok)' : '' }}>{aggVal}</span>
             </div>
           </>}
         </div>
@@ -147,7 +147,6 @@ export default function LiguillaTab({ isActive }) {
         <div id="liguilla-container">
           <div className="card" style={{ padding: 0 }}>
             <div className="liguilla-empty">
-              <div style={{ fontSize: '3rem', marginBottom: 12 }}>🏆</div>
               <p>El bracket se genera automáticamente desde los primeros <strong>8 equipos</strong> de la tabla.</p>
             </div>
           </div>
@@ -202,12 +201,11 @@ export default function LiguillaTab({ isActive }) {
                 </div>
               </div>
               <div className="bracket-col">
-                <div className="bracket-col-header gold">🏆 Campeón</div>
+                <div className="bracket-col-header gold">Campeón</div>
                 <div className="bracket-col-body" style={{ justifyContent: 'center' }}>
                   <div className="champion-card">
                     {champ ? (
                       <>
-                        <div className="champion-trophy">🏆</div>
                         <span className="champion-label">Campeón</span>
                         <div className="champion-team">
                           <LogoImg team={champ} size="lg" />
@@ -216,7 +214,6 @@ export default function LiguillaTab({ isActive }) {
                       </>
                     ) : (
                       <div className="champion-empty">
-                        <div className="champion-empty-icon">🏆</div>
                         <span className="champion-empty-text">Por definir</span>
                       </div>
                     )}

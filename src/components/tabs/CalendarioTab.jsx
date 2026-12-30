@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import LogoImg from '../ui/LogoImg'
+import Partido from '../calendario/Partido'
 import ResultadoModal from '../modals/ResultadoModal'
 import ConcacafModal from '../modals/ConcacafModal'
 import { LIGA_MX_TEAMS_ALPHA, getTeamById } from '../../data/teams'
-import { CLAUSURA_2027_ID } from '../../data/clausura2027'
+import { esClausura2027 } from '../../data/clausura2027'
 import { useApp } from '../../context/AppContext'
+import { zonaHoraria } from '../../utils/datetime'
 import { agruparPorDia, diaSemana, fmt, hoy, semanaDe, semanasDelMes, sumarDias, sumarMeses } from '../../utils/calendario'
 
 const VISTAS = [['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']]
@@ -14,7 +15,6 @@ const TIPO = { liguilla: 'Liguilla', concacaf: 'Concacaf', seleccion: 'Selecció
 const VACIO = { liga: [], concacaf: [], eventos: [], jornadas: [] }
 
 const corto = x => getTeamById(x)?.short || x
-const largo = x => getTeamById(x)?.name || x
 const marcador = p => (p.jugado ? `${p.golesLocal}-${p.golesVisitante}` : p.hora)
 const tituloEvento = e => (e.tipo === 'seleccion' ? e.nombre : `${TIPO[e.tipo]}: ${e.nombre}`)
 
@@ -31,13 +31,13 @@ export default function CalendarioTab({ isActive }) {
   if (!isActive) return null
 
   const hoyStr = hoy()
-  const partidos = Object.entries(dias).flatMap(([f, d]) => [...d.liga, ...d.concacaf].map(p => ({ ...p, fecha: f })))
+  const partidos = Object.values(dias).flatMap(d => [...d.liga, ...d.concacaf])
   const jugados = partidos.filter(p => p.jugado).length
   const sinCapturar = partidos.filter(p => !p.jugado && p.fecha < hoyStr).map(p => p.fecha).sort()
   const proximo = partidos.filter(p => !p.jugado && p.fecha >= hoyStr)
     .sort((a, b) => `${a.fecha}${a.hora}`.localeCompare(`${b.fecha}${b.hora}`))[0]
 
-  const clausura = torneoData.torneos.find(t => t.id === CLAUSURA_2027_ID)
+  const clausura = torneoData.torneos.find(esClausura2027)
   const partidoConcacaf = currentTorneo?.concacaf?.find(p => p.id === concacafId)
 
   function mover(n) {
@@ -128,7 +128,7 @@ export default function CalendarioTab({ isActive }) {
           {(vista === 'mes' ? semanasDelMes(fecha).flat() : semana).map(f => (
             <Dia key={f} f={f} d={dias[f] || VACIO} hoyStr={hoyStr} activo={f === fecha}
               fuera={vista === 'mes' && f.slice(0, 7) !== fecha.slice(0, 7)}
-              max={vista === 'mes' ? 3 : 99} onClick={() => setFecha(f)} />
+              max={vista === 'mes' ? 3 : 99} conSede={vista === 'semana'} onClick={() => setFecha(f)} />
           ))}
         </div>
       )}
@@ -136,11 +136,10 @@ export default function CalendarioTab({ isActive }) {
       <div className="cal-leyenda">
         <span className="liga">Liga MX</span><span className="liguilla">Liguilla</span>
         <span className="concacaf">Concacaf</span><span className="seleccion">Selección / FIFA</span>
+        <small>Horarios en tu zona: {zonaHoraria()}</small>
       </div>
 
       <DetalleDia f={fecha} d={dias[fecha] || VACIO} hoyStr={hoyStr} onAbrir={abrir} />
-
-      {filtro === 'concacaf' && <ListaConcacaf dias={dias} hoyStr={hoyStr} onAbrir={abrir} />}
 
       {resultado && (
         <ResultadoModal isOpen jornadaId={resultado.jornadaId} partidoId={resultado.partidoId}
@@ -165,7 +164,7 @@ function claseDia(f, hoyStr, activo) {
   return `${f < hoyStr ? ' pasado' : ''}${f === hoyStr ? ' hoy' : ''}${activo ? ' activo' : ''}`
 }
 
-function Dia({ f, d, hoyStr, activo, fuera, max, onClick }) {
+function Dia({ f, d, hoyStr, activo, fuera, max, conSede, onClick }) {
   const partidos = [...d.liga, ...d.concacaf]
   // Con partidos de Concacaf ese día, la franja de la ronda sobra
   const eventos = d.eventos.filter(e => e.tipo !== 'concacaf' || !d.concacaf.length)
@@ -182,6 +181,7 @@ function Dia({ f, d, hoyStr, activo, fuera, max, onClick }) {
         return (
           <span key={`${deLiga}${p.id}`} className={`cal-item ${deLiga ? 'liga' : 'concacaf'}${!p.jugado && f < hoyStr ? ' pendiente' : ''}`}>
             {corto(p.localId || p.local)} <b>{marcador(p)}</b> {corto(p.visitanteId || p.visitante)}
+            {conSede && !p.jugado && p.horaSede && p.horaSede !== p.hora && <small>{p.horaSede} en el estadio</small>}
           </span>
         )
       })}
@@ -221,65 +221,13 @@ function DetalleDia({ f, d, hoyStr, onAbrir }) {
       {d.jornadas.map(n => (
         <div key={n}>
           <h4>Jornada {n}, {DIAS_LARGOS[diaSemana(f)]}</h4>
-          {d.liga.filter(p => p.numero === n).map(p => <Partido key={p.id} p={p} f={f} hoyStr={hoyStr} onAbrir={onAbrir} />)}
+          {d.liga.filter(p => p.numero === n).map(p => <Partido key={p.id} p={p} hoyStr={hoyStr} onAbrir={onAbrir} />)}
         </div>
       ))}
       {d.concacaf.length > 0 && <h4>Concacaf Champions Cup</h4>}
-      {d.concacaf.map(p => <Partido key={p.id} p={p} f={f} hoyStr={hoyStr} onAbrir={onAbrir} />)}
+      {d.concacaf.map(p => <Partido key={p.id} p={p} hoyStr={hoyStr} onAbrir={onAbrir} />)}
       {vacio && <p className="cal-vacio">No hay partidos ni eventos este día.</p>}
     </section>
   )
 }
 const DIAS_LARGOS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
-
-function Partido({ p, f, hoyStr, onAbrir, conFecha }) {
-  const local = p.localId || p.local
-  const visitante = p.visitanteId || p.visitante
-  const estado = p.jugado ? 'Jugado' : f < hoyStr ? 'Falta resultado' : f === hoyStr ? 'Hoy' : 'Pendiente'
-  const datos = [
-    conFecha && fmt(f, { weekday: 'short', day: 'numeric', month: 'short' }),
-    p.hora && `${p.hora} centro${p.horaLocal ? ` / ${p.horaLocal} local` : ''}`,
-    p.leg && `${p.ronda}, ${p.leg.toLowerCase()}`,
-    p.estadio,
-  ].filter(Boolean)
-  return (
-    <button className="cal-partido" onClick={() => onAbrir(p)}>
-      <span className="cal-eq"><LogoImg team={getTeamById(local)} /> {largo(local)}</span>
-      <span className="cal-marcador">{p.jugado ? `${p.golesLocal} : ${p.golesVisitante}` : 'vs'}</span>
-      <span className="cal-eq der">{largo(visitante)} <LogoImg team={getTeamById(visitante)} /></span>
-      <span className="cal-datos">
-        <span>{datos.join(' · ')}</span>
-        <span className={p.jugado ? 'ok' : f < hoyStr ? 'pendiente' : ''}>{estado}</span>
-      </span>
-    </button>
-  )
-}
-
-/** Calendario aparte de Concacaf: todos los partidos y las rondas por definirse. */
-function ListaConcacaf({ dias, hoyStr, onAbrir }) {
-  const fechas = Object.keys(dias).sort()
-  const partidos = fechas.flatMap(f => dias[f].concacaf)
-  const eventos = [...new Map(fechas.flatMap(f => dias[f].eventos).map(e => [e.id, e])).values()]
-    .filter(e => !partidos.some(p => p.fecha >= e.desde && p.fecha <= e.hasta) && !/^(Primera|Octavos)/.test(e.nombre))
-  if (!partidos.length && !eventos.length) return null
-  return (
-    <section className="cal-detalle" id="lista-concacaf">
-      <h3>Concacaf Champions Cup 2027</h3>
-      {!partidos.length && <p className="cal-vacio">Este equipo no participa.</p>}
-      {[...new Set(partidos.map(p => p.ronda))].map(r => (
-        <div key={r}>
-          <h4>{r}</h4>
-          {partidos.filter(p => p.ronda === r).map(p => <Partido key={p.id} p={p} f={p.fecha} hoyStr={hoyStr} onAbrir={onAbrir} conFecha />)}
-        </div>
-      ))}
-      {partidos.length > 0 && <>
-        <h4>Por definirse</h4>
-        {eventos.map(e => (
-          <p key={e.id} className="cal-evento concacaf">{e.nombre}
-            <small>{fmt(e.desde, { day: 'numeric', month: 'short' })} al {fmt(e.hasta, { day: 'numeric', month: 'short' })}</small>
-          </p>
-        ))}
-      </>}
-    </section>
-  )
-}

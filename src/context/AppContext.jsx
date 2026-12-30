@@ -1,7 +1,8 @@
-import { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react'
+import { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import * as api from '../api/client'
 import { initialLiguilla, ensureLiguillaFields } from '../utils/liguilla'
 import { agregarClausura2027 } from '../data/clausura2027'
+import { temaValido } from '../data/temas'
 
 const AppContext = createContext(null)
 
@@ -16,6 +17,7 @@ function patchTorneoData(data) {
 export function AppProvider({ children }) {
   const [authUser, setAuthUser] = useState(null)
   const [torneoData, setTorneoData] = useState({ torneoActualId: null, torneos: [] })
+  const [esNuevo, setEsNuevo] = useState(false)
   const [toasts, setToasts] = useState([])
   const [confirmState, setConfirmState] = useState(null)
   // Solo se guarda si los datos del servidor cargaron bien: evita sobrescribirlos con una lista vacía
@@ -92,14 +94,26 @@ export function AppProvider({ children }) {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000)
   }, [])
 
+  const tema = temaValido(torneoData.tema)
+  useEffect(() => { document.documentElement.dataset.tema = tema }, [tema])
+
+  const setTema = useCallback((id) => {
+    setTorneoData(prev => {
+      const next = { ...prev, tema: id }
+      persistData(next)
+      return next
+    })
+  }, [persistData])
+
   const login = useCallback(async (user) => {
-    setAuthUser(user)
     datosCargados.current = false
     const data = await api.loadData()
     datosCargados.current = !!data
     if (!data) addToast('No se pudieron cargar tus datos. Vuelve a iniciar sesión; los cambios no se guardarán.', 'error')
     const patched = patchTorneoData(data)
     setTorneoData(patched)
+    setEsNuevo(!!data && !data.torneos?.length)
+    setAuthUser(user)
     return patched
   }, [addToast])
 
@@ -125,7 +139,8 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      authUser, setAuthUser,
+      authUser, setAuthUser, esNuevo,
+      tema, setTema,
       torneoData, currentTorneo,
       updateCurrentTorneo, createTorneo, deleteTorneo, renameTorneo, setTorneoActual,
       login, logout,

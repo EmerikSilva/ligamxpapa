@@ -1,15 +1,16 @@
-import { createContext, useContext, useState, useCallback, useMemo } from 'react'
+import { createContext, useContext, useState, useCallback, useMemo, useRef } from 'react'
 import * as api from '../api/client'
 import { initialLiguilla, ensureLiguillaFields } from '../utils/liguilla'
+import { agregarClausura2027 } from '../data/clausura2027'
 
 const AppContext = createContext(null)
 
 function patchTorneoData(data) {
   if (!data) return { torneoActualId: null, torneos: [] }
-  return {
+  return agregarClausura2027({
     ...data,
     torneos: (data.torneos || []).map(ensureLiguillaFields),
-  }
+  })
 }
 
 export function AppProvider({ children }) {
@@ -17,6 +18,8 @@ export function AppProvider({ children }) {
   const [torneoData, setTorneoData] = useState({ torneoActualId: null, torneos: [] })
   const [toasts, setToasts] = useState([])
   const [confirmState, setConfirmState] = useState(null)
+  // Solo se guarda si los datos del servidor cargaron bien: evita sobrescribirlos con una lista vacía
+  const datosCargados = useRef(false)
 
   const currentTorneo = useMemo(
     () => torneoData.torneos.find(t => t.id === torneoData.torneoActualId) || torneoData.torneos[0] || null,
@@ -24,6 +27,7 @@ export function AppProvider({ children }) {
   )
 
   const persistData = useCallback((data) => {
+    if (!datosCargados.current) return
     api.saveData(data).catch(() => {})
   }, [])
 
@@ -48,7 +52,7 @@ export function AppProvider({ children }) {
     setTorneoData(prev => {
       const torneos = [...prev.torneos, torneo]
       const torneoActualId = prev.torneoActualId || torneo.id
-      const next = { torneoActualId, torneos }
+      const next = { ...prev, torneoActualId, torneos }
       persistData(next)
       return next
     })
@@ -59,7 +63,7 @@ export function AppProvider({ children }) {
     setTorneoData(prev => {
       const torneos = prev.torneos.filter(t => t.id !== tid)
       const torneoActualId = prev.torneoActualId === tid ? (torneos[0]?.id || null) : prev.torneoActualId
-      const next = { torneoActualId, torneos }
+      const next = { ...prev, torneoActualId, torneos }
       persistData(next)
       return next
     })
@@ -82,24 +86,28 @@ export function AppProvider({ children }) {
     })
   }, [persistData])
 
-  const login = useCallback(async (user) => {
-    setAuthUser(user)
-    const data = await api.loadData()
-    const patched = patchTorneoData(data)
-    setTorneoData(patched)
-    return patched
-  }, [])
-
-  const logout = useCallback(() => {
-    api.clearToken()
-    setAuthUser(null)
-    setTorneoData({ torneoActualId: null, torneos: [] })
-  }, [])
-
   const addToast = useCallback((msg, type = 'success') => {
     const id = Date.now() + Math.random()
     setToasts(prev => [...prev, { id, msg, type }])
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000)
+  }, [])
+
+  const login = useCallback(async (user) => {
+    setAuthUser(user)
+    datosCargados.current = false
+    const data = await api.loadData()
+    datosCargados.current = !!data
+    if (!data) addToast('No se pudieron cargar tus datos. Vuelve a iniciar sesión; los cambios no se guardarán.', 'error')
+    const patched = patchTorneoData(data)
+    setTorneoData(patched)
+    return patched
+  }, [addToast])
+
+  const logout = useCallback(() => {
+    api.clearToken()
+    datosCargados.current = false
+    setAuthUser(null)
+    setTorneoData({ torneoActualId: null, torneos: [] })
   }, [])
 
   const confirm = useCallback((msg, title = 'Confirmar acción', okLabel = 'Eliminar', okClass = 'btn-danger') => {

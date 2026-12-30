@@ -69,6 +69,8 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
       estadio: estadio || '',
       fecha:   fecha   || '',
       hora:    hora    || '',
+      // La hora local oficial deja de valer si se reprograma el partido
+      horaLocal: hora === partido.hora && fecha === partido.fecha ? (partido.horaLocal || '') : '',
     }
     onSaved(jornadaId, partidoId, update)
     onClose()
@@ -118,7 +120,7 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
               <span className="res-detail-label">Estadio</span>
               {local.extraStadiums ? (
                 <select className="form-input form-input-sm" value={estadio} onChange={e => setEstadio(e.target.value)}>
-                  {local.extraStadiums.map(s => <option key={s} value={s}>{s}</option>)}
+                  {[...new Set([estadio, ...local.extraStadiums])].filter(Boolean).map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
               ) : (
                 <input type="text" className="form-input form-input-sm" value={estadio}

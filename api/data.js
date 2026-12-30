@@ -36,19 +36,19 @@ const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 function dataKey(userId) { return `liga-mx/data/${userId}.json`; }
 
 async function readUserData(userId) {
+  // null = usuario sin datos. Un fallo de lectura lanza error, para que el
+  // cliente no lo confunda con una cuenta vacía y la sobrescriba.
+  const { blobs } = await list({ prefix: dataKey(userId), token: BLOB_TOKEN });
+  if (!blobs.length) return null;
+  const r = await fetch(blobs[0].downloadUrl);
+  if (!r.ok) throw new Error(`No se pudieron leer los datos (${r.status}).`);
+  const raw = await r.text();
   try {
-    const { blobs } = await list({ prefix: dataKey(userId), token: BLOB_TOKEN });
-    if (!blobs.length) return null;
-    const r = await fetch(blobs[0].downloadUrl);
-    if (!r.ok) return null;
-    const raw = await r.text();
-    try {
-      return JSON.parse(decrypt(raw));
-    } catch {
-      // Migration: old unencrypted format
-      try { return JSON.parse(raw); } catch { return null; }
-    }
-  } catch { return null; }
+    return JSON.parse(decrypt(raw));
+  } catch {
+    // Migration: old unencrypted format
+    return JSON.parse(raw);
+  }
 }
 
 async function writeUserData(userId, data) {

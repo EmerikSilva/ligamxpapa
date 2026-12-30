@@ -1163,3 +1163,92 @@ input[type="date"].form-input-sm, input[type="time"].form-input-sm { padding-rig
   .tour-step-label { font-size: .7rem; }
 }
 
+
+/* ── Calendario ─────────────────────────────────────────── */
+#tab-calendario { --c-liga: var(--green); --c-liguilla: var(--gold); --c-concacaf: #6ea8ff; --c-seleccion: var(--orange); }
+#tab-calendario .liga { --c: var(--c-liga); }
+#tab-calendario .liguilla { --c: var(--c-liguilla); }
+#tab-calendario .concacaf { --c: var(--c-concacaf); }
+#tab-calendario .seleccion { --c: var(--c-seleccion); }
+#tab-calendario button:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+
+.cal-segmento { display: inline-flex; border: 1px solid var(--border-md); border-radius: var(--radius-sm); overflow: hidden; }
+.cal-segmento button { padding: 7px 13px; font-size: .77rem; font-weight: 600; color: var(--text-md); }
+.cal-segmento button:hover { color: var(--text); }
+.cal-segmento button.activo { background: var(--green-dim); color: var(--green); }
+
+.cal-aviso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; margin-bottom: 14px; border: 1px solid var(--border-md); border-radius: var(--radius); background: var(--card); font-size: .82rem; }
+.cal-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-bottom: 14px; font-size: .82rem; color: var(--text-md); }
+.cal-resumen strong { color: var(--text); }
+.cal-link { color: var(--green); font-size: .82rem; text-align: left; }
+.cal-link:hover { text-decoration: underline; }
+.cal-link.pendiente { color: var(--gold); }
+.cal-filtros { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.cal-equipo { width: auto; min-width: 180px; }
+.cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.cal-nav h3 { min-width: 190px; text-align: center; font-size: .98rem; }
+.cal-nav h3::first-letter, .cal-detalle h3::first-letter, .cal-mini-titulo::first-letter { text-transform: uppercase; }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-dow { padding: 4px; text-align: center; font-size: .72rem; font-weight: 600; color: var(--text-md); }
+.cal-dia { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; min-height: 104px; padding: 6px; text-align: left; color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.cal-grid.semana .cal-dia { min-height: 250px; }
+.cal-dia:hover { background: var(--card-hover); }
+.cal-dia.pasado { background: var(--surface); }
+.cal-dia.pasado .cal-num { color: var(--text-md); }
+.cal-dia.fuera { opacity: .4; }
+.cal-dia.activo { border-color: var(--green); }
+.cal-dia-top { display: flex; align-items: center; gap: 5px; min-height: 22px; }
+.cal-num { font-size: .8rem; font-weight: 700; }
+.cal-dia.hoy .cal-num { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #04110a; }
+.cal-j { margin-left: auto; font-size: .68rem; font-weight: 800; color: var(--green); }
+.cal-item { padding: 2px 5px; font-size: .68rem; line-height: 1.35; border-radius: 4px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); overflow-wrap: anywhere; }
+.cal-item.pendiente { color: var(--gold); background: var(--gold-dim); }
+.cal-mas { font-size: .68rem; color: var(--text-md); }
+.cal-puntos { display: none; gap: 3px; justify-content: center; }
+.cal-puntos i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+
+.cal-anio { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.cal-mini { padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.cal-mini-titulo { display: block; margin-bottom: 8px; font-size: .84rem; font-weight: 700; color: var(--text); }
+.cal-mini-titulo:hover { color: var(--green); }
+.cal-mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-mini-dow { text-align: center; font-size: .66rem; color: var(--text-md); }
+.cal-mini-dia { aspect-ratio: 1; font-size: .72rem; color: var(--text-md); border: 1px solid transparent; border-radius: 5px; }
+.cal-mini-dia:hover { border-color: var(--border-lg); }
+#tab-calendario .cal-mini-dia:is(.liga, .liguilla, .concacaf, .seleccion) { color: var(--c); font-weight: 700; background: color-mix(in srgb, var(--c) 16%, transparent); }
+.cal-mini-dia.pasado { opacity: .6; }
+.cal-mini-dia.hoy { border-color: var(--text); opacity: 1; }
+.cal-mini-dia.activo { border-color: var(--green); opacity: 1; }
+
+.cal-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 20px; font-size: .74rem; color: var(--text-md); }
+.cal-leyenda span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--c); }
+
+.cal-detalle { padding: 16px; margin-bottom: 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
+.cal-detalle h3 { font-size: .95rem; margin-bottom: 10px; }
+.cal-detalle h3 em { margin-left: 10px; font-style: normal; font-size: .76rem; font-weight: 500; color: var(--text-md); }
+.cal-detalle h4 { margin: 14px 0 6px; font-size: .8rem; color: var(--text-md); }
+.cal-evento { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 11px; margin-bottom: 6px; font-size: .82rem; border-radius: var(--radius-sm); color: var(--c); background: color-mix(in srgb, var(--c) 11%, transparent); }
+.cal-evento small { color: var(--text-md); }
+.cal-vacio { font-size: .82rem; color: var(--text-md); }
+.cal-partido { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 4px 12px; width: 100%; padding: 10px; color: var(--text); border-top: 1px solid var(--border); }
+.cal-partido:hover { background: var(--card-hover); }
+.cal-eq { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .84rem; font-weight: 600; text-align: left; }
+.cal-eq.der { justify-content: flex-end; text-align: right; }
+.cal-marcador { min-width: 48px; text-align: center; font-weight: 800; }
+.cal-datos { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-size: .74rem; color: var(--text-md); text-align: left; }
+.cal-datos .ok { color: var(--green); }
+.cal-datos .pendiente { color: var(--gold); }
+.cc-score-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: .9rem; font-weight: 600; }
+
+@media (max-width: 640px) {
+  .cal-grid { gap: 2px; }
+  .cal-dia, .cal-grid.semana .cal-dia { min-height: 58px; padding: 4px; align-items: center; }
+  .cal-dia-top { flex-direction: column; gap: 0; }
+  .cal-j { margin: 0; font-size: .62rem; }
+  .cal-item, .cal-mas { display: none; }
+  .cal-puntos { display: flex; margin-top: auto; }
+  .cal-nav h3 { flex: 1; min-width: 0; font-size: .88rem; }
+  .cal-segmento button { padding: 9px 10px; }
+  .cal-equipo { width: 100%; }
+}

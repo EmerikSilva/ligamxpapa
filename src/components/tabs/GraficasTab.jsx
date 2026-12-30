@@ -98,7 +98,7 @@ export default function GraficasTab({ isActive }) {
   const [visible, setVisible] = useState(() => new Set(LIGA_MX_TEAMS.map(t => t.id)))
 
   const { labels, datasets } = useMemo(() => {
-    const jornadas = [...(currentTorneo?.jornadas || [])].sort((a, b) => a.numero - b.numero)
+    const jornadas = (currentTorneo?.jornadas || []).filter(j => j.partidos.some(p => p.jugado)).sort((a, b) => a.numero - b.numero)
     if (!jornadas.length) return { labels: [], datasets: [] }
 
     const lbls = jornadas.map(j => `J${j.numero}`)
@@ -175,7 +175,7 @@ export default function GraficasTab({ isActive }) {
           </div>
         ) : (
           <div className="grafica-empty" id="grafica-empty">
-            <p>No hay jornadas registradas aún.</p>
+            <p>Aún no hay jornadas con resultados.</p>
           </div>
         )}
 

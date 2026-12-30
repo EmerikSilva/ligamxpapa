@@ -9,6 +9,7 @@ import ConfirmDialog   from './components/ui/ConfirmDialog'
 
 import TablaTab        from './components/tabs/TablaTab'
 import JornadasTab     from './components/tabs/JornadasTab'
+import CalendarioTab   from './components/tabs/CalendarioTab'
 import LiguillaTab     from './components/tabs/LiguillaTab'
 import GraficasTab     from './components/tabs/GraficasTab'
 
@@ -67,6 +68,7 @@ export default function App() {
         <div className="container">
           <TablaTab    isActive={tab === 'tabla'} />
           <JornadasTab isActive={tab === 'jornadas'} />
+          <CalendarioTab isActive={tab === 'calendario'} />
           <LiguillaTab isActive={tab === 'liguilla'} />
           <GraficasTab isActive={tab === 'graficas'} />
         </div>

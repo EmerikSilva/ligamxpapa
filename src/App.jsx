@@ -8,18 +8,16 @@ import Modulo          from './components/layout/Modulo'
 import ToastContainer  from './components/ui/Toast'
 import ConfirmDialog   from './components/ui/ConfirmDialog'
 import TorneosModal    from './components/modals/TorneosModal'
-import ProfileModal    from './components/modals/ProfileModal'
 import WelcomeModal    from './components/modals/WelcomeModal'
 import Tour            from './components/tour/Tour'
 
 export default function App() {
-  const { authUser, esNuevo, toasts, confirmState, resolveConfirm } = useApp()
+  const { authUser, esNuevo, ajustes, toasts, confirmState, resolveConfirm } = useApp()
 
   const [activo,      setActivo]      = useState(moduloDeHash)
   const [visitados,   setVisitados]   = useState(() => new Set([moduloDeHash()]))
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [torneosOpen, setTorneosOpen] = useState(false)
-  const [profileOpen, setProfileOpen] = useState(false)
   const [welcomeOpen, setWelcomeOpen] = useState(false)
   const [tourActive,  setTourActive]  = useState(false)
   const [tourStep,    setTourStep]    = useState(0)
@@ -34,6 +32,11 @@ export default function App() {
     window.addEventListener('hashchange', alCambiar)
     return () => window.removeEventListener('hashchange', alCambiar)
   }, [])
+
+  // Al entrar sin una dirección concreta se abre el módulo que eligió el usuario
+  useEffect(() => {
+    if (authUser && !window.location.hash) window.location.hash = `/${ajustes.moduloInicial}`
+  }, [authUser?.id])
 
   useEffect(() => { setWelcomeOpen(!!authUser && esNuevo) }, [authUser?.id, esNuevo])
 
@@ -52,7 +55,6 @@ export default function App() {
         onCerrar={() => setMenuAbierto(false)}
         onIr={ir}
         onOpenTorneos={() => { setMenuAbierto(false); setTorneosOpen(true) }}
-        onOpenProfile={() => { setMenuAbierto(false); setProfileOpen(true) }}
       />
 
       <div className="app-contenido">
@@ -70,7 +72,6 @@ export default function App() {
       </div>
 
       <TorneosModal isOpen={torneosOpen} onClose={() => setTorneosOpen(false)} />
-      <ProfileModal isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
 
       <WelcomeModal
         isOpen={welcomeOpen}

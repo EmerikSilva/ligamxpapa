@@ -3,9 +3,9 @@ import Avatar from '../ui/Avatar'
 import { MODULOS } from '../../modules'
 import { useApp } from '../../context/AppContext'
 
-const GRUPOS = [...new Set(MODULOS.map(m => m.grupo))]
+const GRUPOS = [...new Set(MODULOS.filter(m => !m.oculto).map(m => m.grupo))]
 
-export default function Sidebar({ activo, abierto, onCerrar, onIr, onOpenTorneos, onOpenProfile }) {
+export default function Sidebar({ activo, abierto, onCerrar, onIr, onOpenTorneos }) {
   const { authUser, currentTorneo, torneoData, setTorneoActual, logout } = useApp()
   const [sinLogo, setSinLogo] = useState(false)
   const partidos = (currentTorneo?.jornadas || []).flatMap(j => j.partidos)
@@ -16,7 +16,7 @@ export default function Sidebar({ activo, abierto, onCerrar, onIr, onOpenTorneos
       <aside className={`sidebar${abierto ? ' abierto' : ''}`} id="sidebar">
         <div className="side-marca">
           {!sinLogo && <img src="https://upload.wikimedia.org/wikipedia/commons/f/f8/MX_logo.png" alt="" onError={() => setSinLogo(true)} />}
-          <span>Liga MX</span>
+          <span>Liga MX <small>by Eme</small></span>
         </div>
 
         <div className="side-torneo" id="torneo-selector-wrap">
@@ -47,9 +47,9 @@ export default function Sidebar({ activo, abierto, onCerrar, onIr, onOpenTorneos
         </nav>
 
         <div className="side-usuario">
-          <button className="side-perfil" onClick={onOpenProfile} title="Editar perfil">
+          <button id="side-perfil" className={`side-perfil${activo === 'ajustes' ? ' activo' : ''}`} aria-current={activo === 'ajustes' ? 'page' : undefined} onClick={() => onIr('ajustes')}>
             <Avatar user={authUser} />
-            <span><strong>{authUser.name}</strong><small>Mi perfil</small></span>
+            <span><strong>{authUser.name}</strong><small>Perfil y ajustes</small></span>
           </button>
           <button className="side-salir" onClick={logout}>Salir</button>
         </div>

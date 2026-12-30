@@ -51,6 +51,31 @@
   --ok: #93bfa4; --gold: #d6b873; --red: #df8d84; --blue: #8fb3d6; --orange: #d9a27c; --concacaf: #8fb3d6;
 }
 
+[data-tema="rojo"] {
+  color-scheme: dark;
+  --bg: #120a0b; --surface: #180e0f; --card: #1f1214; --card-hover: #2a181b; --side: #180e0f;
+  --border: #3b2023; --border-md: #562d32; --border-lg: #7d4249;
+  --text: #fbe3e3; --text-md: #e0a3a5; --text-sm: #c98488;
+  --accent: #f0686f; --on-accent: #1a0709;
+  --ok: #ffd3cc; --gold: #f0a36b; --red: #ff7a7a; --blue: #e88fa8; --orange: #f2895c; --concacaf: #e995b4;
+}
+[data-tema="medianoche"] {
+  color-scheme: dark;
+  --bg: #000000; --surface: #0a0a0c; --card: #101014; --card-hover: #1a1a20; --side: #08080a;
+  --border: #25252c; --border-md: #37373f; --border-lg: #565660;
+  --text: #ededf0; --text-md: #b6b6c0; --text-sm: #94949f;
+  --accent: #b7a4e6; --on-accent: #100c1a;
+  --ok: #86bd9c; --gold: #d6b56c; --red: #e08a83; --blue: #8db4dd; --orange: #dba077; --concacaf: #8db4dd;
+}
+
+/* ── Modo neón: solo temas oscuros ──────────────────────── */
+[data-neon] { --gold: #ffd23f; --red: #ff5d73; --orange: #ff9a3d; --ok: #2dff9b; }
+[data-tema="grafito"][data-neon] { --bg: #0c0e10; --side: #101316; --card: #14181b; --surface: #101316; --accent: #1fe5ff; --blue: #1fe5ff; --concacaf: #ff6bf0; --on-accent: #041316; }
+[data-tema="marino"][data-neon] { --bg: #060b18; --side: #0a1122; --card: #0e172c; --surface: #0a1122; --accent: #5fa8ff; --blue: #5fa8ff; --concacaf: #d07bff; --on-accent: #040a16; }
+[data-tema="bosque"][data-neon] { --bg: #060d09; --side: #0a130e; --card: #0e1a13; --surface: #0a130e; --accent: #39ff88; --blue: #3fd9ff; --concacaf: #3fd9ff; --on-accent: #04140a; }
+[data-tema="rojo"][data-neon] { --bg: #0b0304; --side: #110506; --card: #180709; --surface: #110506; --accent: #ff4256; --ok: #ffd3cc; --gold: #ff9b52; --orange: #ff7a3d; --blue: #ff6fa3; --concacaf: #ff6fa3; --on-accent: #140205; }
+[data-tema="medianoche"][data-neon] { --accent: #c86bff; --blue: #35d6ff; --concacaf: #35d6ff; --on-accent: #12041c; }
+
 /* Derivados: se recalculan dentro de cada tema */
 :root, [data-tema] {
   --accent-dim: color-mix(in srgb, var(--accent) 12%, transparent);

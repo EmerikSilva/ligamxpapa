@@ -10,6 +10,7 @@ import {
 import { Line } from 'react-chartjs-2'
 import { LIGA_MX_TEAMS } from '../../data/teams'
 import { calculateStandings } from '../../utils/standings'
+import { legibleSobre } from '../../utils/color'
 import { useApp } from '../../context/AppContext'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
@@ -30,11 +31,37 @@ const liguillaZonePlugin = {
 }
 ChartJS.register(liguillaZonePlugin)
 
+// Nombre corto al final de cada línea; brillo en modo neón
+const lineasPlugin = {
+  id: 'lineas',
+  beforeDatasetDraw({ ctx, options }, { index }, _) {
+    ctx.save()
+    if (!options.neon) return
+    ctx.shadowBlur = 9
+    ctx.shadowColor = options.colores[index]
+  },
+  afterDatasetDraw(chart, { index, meta }) {
+    const { ctx, data } = chart
+    ctx.restore()
+    const punto = meta.data[meta.data.length - 1]
+    if (!punto || !chart.isDatasetVisible(index)) return
+    const ds = data.datasets[index]
+    ctx.save()
+    ctx.fillStyle = ds.borderColor
+    ctx.font = `600 11px ${ChartJS.defaults.font.family}`
+    ctx.textBaseline = 'middle'
+    ctx.fillText(ds.corto, punto.x + 9, punto.y)
+    ctx.restore()
+  },
+}
+
 // Chart.js no entiende variables CSS: se leen del tema activo
-function opcionesGrafica() {
+function opcionesGrafica(colores, neon, animar) {
   const css = getComputedStyle(document.documentElement)
   const v = n => css.getPropertyValue(n).trim()
   return {
+  neon, colores,
+  layout: { padding: { right: 40 } },
   responsive: true,
   maintainAspectRatio: false,
   scales: {
@@ -81,7 +108,7 @@ function opcionesGrafica() {
     },
   },
   interaction: { mode: 'index', intersect: false },
-  animation: { duration: 250 },
+  animation: animar ? { duration: 250 } : false,
   }
 }
 
@@ -101,10 +128,10 @@ function TeamChip({ team, active, onToggle }) {
 }
 
 export default function GraficasTab({ isActive }) {
-  const { currentTorneo, tema } = useApp()
+  const { currentTorneo, tema, ajustes } = useApp()
   const [visible, setVisible] = useState(() => new Set(LIGA_MX_TEAMS.map(t => t.id)))
 
-  const { labels, datasets } = useMemo(() => {
+  const { labels, datasets: base } = useMemo(() => {
     const jornadas = (currentTorneo?.jornadas || []).filter(j => j.partidos.some(p => p.jugado)).sort((a, b) => a.numero - b.numero)
     if (!jornadas.length) return { labels: [], datasets: [] }
 
@@ -122,6 +149,7 @@ export default function GraficasTab({ isActive }) {
 
     const ds = LIGA_MX_TEAMS.map(t => ({
       label: t.name,
+      corto: t.short,
       teamId: t.id,
       data: history[t.id],
       borderColor: t.color,
@@ -146,6 +174,13 @@ export default function GraficasTab({ isActive }) {
   }
 
   if (!isActive) return null
+
+  // Los colores oficiales se ajustan al fondo del tema para que ninguna línea se pierda
+  const fondo = getComputedStyle(document.documentElement).getPropertyValue('--card').trim()
+  const datasets = base.map(d => {
+    const color = legibleSobre(d.borderColor, fondo)
+    return { ...d, borderColor: color, pointBackgroundColor: color, backgroundColor: color, borderWidth: d.teamId === ajustes.equipo ? 5 : 2.25, order: d.teamId === ajustes.equipo ? 0 : 1 }
+  })
 
   return (
     <div className="tab-panel active" id="tab-graficas">
@@ -176,8 +211,9 @@ export default function GraficasTab({ isActive }) {
             <Line
               id="grafica-canvas"
               data={{ labels, datasets }}
-              key={tema}
-              options={opcionesGrafica()}
+              key={`${tema}${ajustes.neon}`}
+              plugins={[lineasPlugin]}
+              options={opcionesGrafica(datasets.map(d => d.borderColor), document.documentElement.hasAttribute('data-neon'), ajustes.animaciones)}
               updateMode="none"
             />
           </div>

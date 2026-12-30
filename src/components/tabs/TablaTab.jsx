@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext'
 const FORM_LABEL = { W: 'Victoria', D: 'Empate', L: 'Derrota' }
 
 export default function TablaTab({ isActive }) {
-  const { currentTorneo } = useApp()
+  const { currentTorneo, ajustes } = useApp()
   if (!isActive || !currentTorneo) return null
 
   const rows = calculateStandings(currentTorneo.jornadas || [])
@@ -45,7 +45,7 @@ export default function TablaTab({ isActive }) {
                 const zone = pos <= 8 ? 'zone-liguilla' : ''
                 const dgCls = s.dg > 0 ? 'dg-pos' : s.dg < 0 ? 'dg-neg' : 'dg-zero'
                 return (
-                  <tr key={s.team.id} className={zone}>
+                  <tr key={s.team.id} className={`${zone}${s.team.id === ajustes.equipo ? ' mio' : ''}`}>
                     <td className="col-pos"><span className="pos-num">{pos}</span></td>
                     <td className="col-team">
                       <div className="team-cell">

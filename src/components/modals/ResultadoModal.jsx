@@ -21,7 +21,7 @@ function TeamBlock({ team }) {
 }
 
 export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, onSaved }) {
-  const { currentTorneo, addToast, confirm } = useApp()
+  const { currentTorneo, addToast, confirm, ajustes } = useApp()
 
   const [scoreL, setScoreL] = useState('')
   const [scoreV, setScoreV] = useState('')
@@ -80,7 +80,7 @@ export default function ResultadoModal({ isOpen, jornadaId, partidoId, onClose, 
     const nL = local?.name, nV = visit?.name
     addToast(jugado ? `${nL} ${update.golesLocal} – ${update.golesVisitante} ${nV}` : 'Datos guardados.')
 
-    const next = findNext()
+    const next = ajustes.preguntarSiguiente && findNext()
     if (next) {
       const nLn = getTeamById(next.localId)?.name, nVn = getTeamById(next.visitanteId)?.name
       const ok = await confirm(`${nLn} vs ${nVn}`, '¿Capturar el siguiente partido?', 'Sí, capturar', 'btn-primary')

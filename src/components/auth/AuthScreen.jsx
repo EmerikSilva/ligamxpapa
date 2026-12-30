@@ -43,7 +43,7 @@ export default function AuthScreen() {
           <div className="auth-logo-wrap">
             <BrandLogo />
           </div>
-          <h1 className="auth-title">Liga <span>MX</span></h1>
+          <h1 className="auth-title">Liga MX <small>by Eme</small></h1>
           <p className="auth-subtitle">Tracker de temporada</p>
         </div>
 
